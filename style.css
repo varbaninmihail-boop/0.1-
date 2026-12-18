@@ -1,0 +1,323 @@
+/* Временные стили, пока нет дизайна из Figma */
+:root {
+  --accent: #3b5bdb;
+  --accent-light: #edf2ff;
+  --green: #2b8a3e;
+  --orange: #e8590c;
+  --text: #212529;
+  --muted: #868e96;
+  --bg: #f4f5f7;
+  --card: #fff;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 16px 90px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 8px 0 4px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 24px 0 8px;
+}
+
+a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* шапка и нижнее меню */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--accent);
+}
+
+.top a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.me {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #dee2e6;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom a {
+  flex: 1;
+  text-align: center;
+  padding: 14px 0;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.bottom a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* карточки */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.card p {
+  margin: 6px 0;
+}
+
+.score {
+  flex-shrink: 0;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--accent-light);
+  color: var(--accent);
+  margin: 2px 4px 2px 0;
+}
+
+.badge.exchange {
+  background: #ebfbee;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.badge.wait {
+  background: #fff4e6;
+  color: var(--orange);
+}
+
+.badge.tag {
+  background: #f1f3f5;
+  color: #495057;
+}
+
+/* кнопки и формы */
+button,
+.btn {
+  display: inline-block;
+  font: inherit;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+button.secondary,
+.btn.secondary {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+button.danger {
+  background: #fff5f5;
+  color: #c92a2a;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.wide {
+  width: 100%;
+}
+
+label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+input[type='text'],
+input[type='search'],
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 10px;
+  background: #fff;
+}
+
+textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.tip {
+  background: #fff9db;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 14px;
+  margin: 14px 0;
+}
+
+/* список профилей на входе */
+.people {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.people button {
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  color: var(--text);
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.people small {
+  display: block;
+  color: var(--muted);
+}
+
+.progress {
+  height: 8px;
+  background: #e9ecef;
+  border-radius: 4px;
+  margin: 12px 0 4px;
+  overflow: hidden;
+}
+
+.progress div {
+  height: 100%;
+  background: var(--green);
+}
+
+/* комната */
+.timer {
+  text-align: center;
+}
+
+.timer .time {
+  font-size: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer .row {
+  justify-content: center;
+}
+
+#task-form .row select {
+  flex: 1;
+}
+
+/* отзывы */
+.stars button {
+  font-size: 32px;
+  padding: 2px 6px;
+  background: none;
+  color: #ced4da;
+}
+
+.stars button.on {
+  color: #fab005;
+}
+
+.tag-btn {
+  background: #f1f3f5;
+  color: #495057;
+  padding: 8px 12px;
+  margin: 0 6px 6px 0;
+  font-size: 14px;
+}
+
+.tag-btn.on {
+  background: var(--accent);
+  color: #fff;
+}
