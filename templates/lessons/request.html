@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<a class="back" href="{% url 'lessons:matches' %}">← назад</a>
+<a class="back" href="{% url 'lessons:matches' %}?{{ request.GET.urlencode }}">← назад</a>
 <h1>Заявка для {{ other.name }}</h1>
 
 <form method="post" id="form">
@@ -10,11 +10,17 @@
     {% for t in topics %}<option value="{{ t.subject }}">{{ t.subject }}{% if t.topic %}: {{ t.topic }}{% endif %}</option>{% endfor %}
   </select>
 
+  <p class="muted">Тут только предметы, с которыми тебе нужна помощь и в которых {{ other.name }} разбирается.</p>
+
   {% if pair.mutual %}
     <label class="check">
       <input type="checkbox" name="exchange" checked>
-      Обмен: я тоже помогу с предметом «{{ pair.mutual.0 }}» (сразу два занятия)
+      Обмен: я тоже помогу (сразу два занятия)
     </label>
+    <select name="back_subject">
+      {% for s in pair.mutual %}<option>{{ s }}</option>{% endfor %}
+    </select>
+    <p class="muted">Только то, что ты можешь и что нужно {{ other.name }}.</p>
   {% endif %}
 
   <label>Формат</label>

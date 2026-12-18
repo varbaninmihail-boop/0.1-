@@ -1,0 +1,15 @@
+{% load static %}
+<div class="messages" id="messages"{% if group %} data-group{% endif %}>
+  {% for msg in chat %}
+    <div class="msg {% if msg.mine %}mine{% endif %}" data-id="{{ msg.id }}">{% if group and not msg.mine %}<b>{{ msg.author.name }}</b>{% endif %}{{ msg.text }}<small>{{ msg.created|time:"H:i" }}</small></div>
+  {% empty %}
+    <p class="muted center" id="empty">Напиши первым 👋</p>
+  {% endfor %}
+</div>
+
+<form method="post" class="send" id="send">
+  {% csrf_token %}
+  <input type="text" name="text" placeholder="Сообщение" maxlength="1000" required autocomplete="off">
+  <button class="btn">➤</button>
+</form>
+<script type="module" src="{% static 'js/chat.js' %}"></script>

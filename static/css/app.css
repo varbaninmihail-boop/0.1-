@@ -235,9 +235,13 @@ textarea { min-height: 90px; }
 .btn, .pill, .round, .go-btn, .seg a, .tags span, .bottom-nav a, .pet-option, .card.meet {
   transition: transform .18s var(--ease), background-color .2s, color .2s, box-shadow .2s;
 }
-.btn:active, .pill:active, .round:active, .go-btn:active, .seg a:active, .tags span:active, .card.meet:active, .pet-option:active {
+.btn:active, .pill:active, .round:active, .go-btn:active, .seg a:active, .tags span:active, .card.meet:active, .pet-option:active, .dialog:active, a.rank-row:active {
   transform: scale(.94);
+  transition-duration: 0s;  /* вдавливается сразу при касании, плавно только отпускается */
 }
+/* без задержки двойного тапа и выделения при нажатии */
+html { touch-action: manipulation; }
+a, button, label, summary { -webkit-tap-highlight-color: transparent; }
 .btn { background: var(--green); border-radius: 12px; }
 .btn.light { background: var(--lime); }
 
@@ -549,29 +553,40 @@ h2.section { margin: 16px 4px 8px; font-size: 18px; font-weight: 500; color: #66
 .ava.group { background: var(--lime); font-size: 22px; }
 .msg b { display: block; font-size: 12px; color: var(--green); }
 
-/* --- группа: грушарики стоят вместе и дружат ---
-   чётные наклоняются вправо, нечётные влево - получается, что соседи обнимаются.
-   время сдвинуто по номеру, чтобы все не прыгали хором */
+/* --- группа: полянка, где грушарики тусуются вместе ---
+   сами по себе они чуть покачиваются, а обнимашки, прыжки и «привет» включает static/js/buddies.js */
 .buddies {
   position: relative; display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap;
-  padding: 26px 10px 10px; margin: 8px 0 12px; border-radius: 22px; min-height: 150px;
-  background: linear-gradient(#e9f7df, #fff 70%); overflow: hidden;
+  padding: 30px 10px 10px; margin: 8px 0 4px; border-radius: 22px; min-height: 160px; overflow: hidden;
+  background: linear-gradient(#e9f7df, #fff 70%);
+  border-bottom: 6px solid var(--accent, var(--lime));
 }
-.buddy { display: flex; flex-direction: column; align-items: center; margin: 0 -4px; text-decoration: none; color: var(--dark); font-size: 12px; }
-.buddy span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.buddy .pet-3d { transform-origin: 50% 100%; animation: hug 3.2s calc(var(--i) * -.8s) ease-in-out infinite; }
-.buddy:nth-child(even) .pet-3d { animation-name: hug-back; }
-.buddy:nth-child(3n) .pet-3d { animation-name: hop; animation-duration: 2.4s; }
-@keyframes hug { 0%, 60%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(9deg) translateX(6px) scaleY(.96); } }
-@keyframes hug-back { 0%, 60%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(-9deg) translateX(-6px) scaleY(.96); } }
-@keyframes hop { 0%, 50%, 100% { transform: translateY(0); } 20% { transform: translateY(-18px) scaleY(1.04); } 35% { transform: translateY(0) scaleY(.92); } }
-.buddies .heart, .buddies .wave { position: absolute; left: var(--x); bottom: 60px; font-style: normal; font-size: 20px; opacity: 0; pointer-events: none; }
-.buddies .heart { animation: float-up 3.2s ease-out infinite; }
-.buddies .heart + .heart { animation-delay: 1.6s; }
-.buddies .wave { top: 8px; bottom: auto; animation: wave 2.6s ease-in-out infinite; }
-@keyframes float-up { 10% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px) scale(1.4); } }
-@keyframes wave { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } 25%, 45% { transform: rotate(20deg); } 35%, 55% { transform: rotate(-15deg); } }
-@media (prefers-reduced-motion: reduce) { .buddy .pet-3d, .buddies .heart, .buddies .wave { animation: none !important; } .buddies .heart, .buddies .wave { opacity: 1; } }
+.buddies.scene-meadow { background: linear-gradient(#cfeefd, #e9f7df 55%, #9ddc6a 56%, #7cc94a); }
+.buddies.scene-beach { background: linear-gradient(#a8e1ff, #d8f3ff 50%, #4fb3e8 51%, #4fb3e8 60%, #f6dca2 61%); }
+.buddies.scene-space { background: radial-gradient(circle at 20% 25%, #fff 1px, transparent 2px) 0 0 / 40px 40px, radial-gradient(circle at 70% 60%, #fff 1px, transparent 2px) 0 0 / 55px 55px, linear-gradient(#1b1446, #3b2a7a); }
+.buddies.scene-night { background: radial-gradient(circle at 85% 18%, #fff6c4 12px, transparent 13px), linear-gradient(#0f2a4a, #23466e 60%, #2f5a3a 61%); }
+.buddies.scene-class { background: linear-gradient(#2f5d45 0 40%, #f3e7d3 40% 70%, #c9a27a 70%); }
+.buddies.scene-space .buddy a, .buddies.scene-night .buddy a { color: #fff; }
+.buddy { display: flex; flex-direction: column; align-items: center; margin: 0 -4px; font-size: 12px; transition: transform .45s var(--ease); }
+.buddy a { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dark); text-decoration: none; }
+.buddy .pet-3d { cursor: pointer; transform-origin: 50% 100%; animation: breathe 3s calc(var(--i) * -.7s) ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.03) scaleX(.98); } }
+.buddy.hug-r { transform: translateX(14px) rotate(10deg); }
+.buddy.hug-l { transform: translateX(-14px) rotate(-10deg); }
+.buddy.jump { animation: jump .7s var(--ease); }
+.buddy.wave-hi { animation: wiggle 1.2s ease-in-out; }
+@keyframes jump { 40% { transform: translateY(-26px) scaleY(1.05); } 70% { transform: translateY(0) scaleY(.9); } }
+@keyframes wiggle { 20%, 60% { transform: rotate(-8deg); } 40%, 80% { transform: rotate(8deg); } }
+.buddies .fx { position: absolute; bottom: 90px; transform: translateX(-50%); font-style: normal; font-size: 24px; pointer-events: none; animation: float-up 1.6s ease-out forwards; }
+@keyframes float-up { from { opacity: 0; } 15% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -60px) scale(1.4); } }
+p.tiny { font-size: 12px; margin: 0 0 12px; }
+.group-head { display: flex; align-items: center; gap: 10px; }
+.group-head h1 { flex: 1; margin: 0; font-size: 22px; }
+.group-head .round { width: 44px; height: 44px; font-size: 20px; background: var(--lime); text-decoration: none; }
+.tags.pick span { min-width: 40px; text-align: center; }
+.tags.pick .swatch { width: 40px; height: 32px; padding: 0; border: 3px solid transparent; }
+.tags.pick input:checked + .swatch { border-color: var(--dark); }
+@media (prefers-reduced-motion: reduce) { .buddy, .buddy .pet-3d, .buddies .fx { animation: none !important; transition: none !important; } }
 
 /* --- рейтинг: пьедестал и полоски --- */
 .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin-top: 14px; }
@@ -599,3 +614,32 @@ a.rank-row { text-decoration: none; color: inherit; }
 .rank-card .total { font-size: 20px; font-weight: 800; color: var(--dark); }
 .rank-card .progress { height: 6px; margin: 0; background: #eef0f3; }
 .feed-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+
+/* --- облегчённый режим для слабых телефонов (класс lite ставит base.html) ---
+   анимации не играют, а сразу показывают конец, размытие и большие тени выключены */
+html.lite *, html.lite *::before, html.lite *::after {
+  animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html.lite .bottom-nav { background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+html.lite .bottom-nav a.active, html.lite .round.yes, html.lite .tags input:checked + span { box-shadow: none; }
+/* живой полянке оставляем движение, она лёгкая (только transform) */
+html.lite .buddy.jump, html.lite .buddy.wave-hi, html.lite .buddies .fx { animation-duration: 1s !important; }
+html.lite .buddy { transition: transform .4s !important; }
+/* 5 вкладок: кнопки чуть меньше, чтобы влезли на узкий телефон */
+.bottom-nav a { width: 58px; height: 58px; }
+.bottom-nav svg { width: 34px; height: 34px; }
+.lite-card { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.lite-card small { display: block; }
+
+/* --- звонок в группе: плитки участников --- */
+.group-call { justify-content: flex-start; gap: 16px; }
+.tiles { flex: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+.tile { position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: rgba(255, 255, 255, .12); }
+.tile video { display: block !important; width: 100%; height: 100%; object-fit: cover; }
+.tile span { position: absolute; left: 8px; bottom: 6px; font-size: 13px; text-shadow: 0 1px 3px #000; }
+.tile.bad { opacity: .5; }
+/* кто без камеры - вместо видео микрофон */
+.tile.novideo video, .group-call:not(:has(#cam)) .tile.me video { opacity: 0; }
+.tile.novideo::before, .group-call:not(:has(#cam)) .tile.me::before { content: "🎙️"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; }

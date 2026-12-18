@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block live %} data-live{% endblock %}
+{% block content %}
+<h1>Друзья и группы</h1>
+
+<form class="card search-form" method="get">
+  <input type="text" name="q" value="{{ q }}" placeholder="🔍 Найти: имя, ник или школа" autocomplete="off">
+  {% if q %}<a class="muted" href="{% url 'friends:list' %}">× очистить</a>{% endif %}
+</form>
+
+{% if q %}
+  <h2 class="section">Нашлось</h2>
+  {% for s in found %}
+    <div class="card person reveal">
+      <a href="{% url 'lessons:person' s.id %}">{% include "_avatar.html" %}</a>
+      <div class="info"><b>{{ s.name }}</b><span class="muted">{% if s.user %}@{{ s.user.username }} · {% endif %}{{ s.grade }} кл., {{ s.school }}</span></div>
+      {% if s.state == "friend" %}<span class="badge lime">друг</span>
+      {% elif s.state == "sent" %}<span class="badge">ждём ответа</span>
+      {% else %}
+        <form method="post" action="{% url 'friends:action' s.id 'add' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn light">+ Дружить</button></form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">Никого не нашли. Проверь, как пишется имя.</p>
+  {% endfor %}
+{% endif %}
+
+{% if incoming %}
+  <h2 class="section">Хотят дружить</h2>
+  {% for f in incoming %}
+    <div class="card person reveal">
+      {% include "_avatar.html" with s=f.from_student %}
+      <div class="info"><b>{{ f.from_student.name }}</b><span class="muted">{{ f.from_student.school }}</span></div>
+      <form method="post" action="{% url 'friends:action' f.from_student.id 'accept' %}">{% csrf_token %}<button class="btn">Принять</button></form>
+      <form method="post" action="{% url 'friends:action' f.from_student.id 'decline' %}">{% csrf_token %}<button class="btn gray">✕</button></form>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="row-head">
+  <h2 class="section">Чаты</h2>
+  {% if has_friends %}<a class="pill" href="{% url 'friends:group_new' %}">+ Группа</a>{% endif %}
+</div>
+<div class="card dialogs">
+{% for d in dialogs %}
+  <a class="dialog" href="{{ d.url }}">
+    {% if d.group %}<span class="ava group" style="background: {{ d.group.hex }}">{{ d.group.emoji }}</span>{% else %}{% include "_avatar.html" with s=d.student %}{% endif %}
+    <div class="info">
+      <b>{% if d.group %}{{ d.group.name }}{% else %}{{ d.student.name }}{% endif %}</b>
+      <span class="muted">
+        {% if d.last %}{% if d.group %}{{ d.last.author.name }}: {% elif d.last.sender_id == me.id %}Ты: {% endif %}{{ d.last.text }}
+        {% elif d.group %}{{ d.group.subject|default:"группа" }}{% else %}напиши первым{% endif %}
+      </span>
+    </div>
+    <div class="dialog-side">
+      {% if d.last %}<small class="muted">{{ d.last.created|date:"H:i" }}</small>{% endif %}
+      {% if d.unread %}<span class="badge new">{{ d.unread }}</span>{% endif %}
+    </div>
+  </a>
+{% empty %}
+  <p class="muted">Пока пусто. Найди одноклассников через поиск сверху и добавь в друзья. Когда появятся друзья, можно будет собрать группу, например, обсуждать домашку.</p>
+{% endfor %}
+</div>
+{% endblock %}

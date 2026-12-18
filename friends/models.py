@@ -61,10 +61,35 @@ class Group(models.Model):
     subject = models.CharField("Предмет", max_length=100, blank=True)
     when = models.CharField("Когда", max_length=100, blank=True)
     place = models.CharField("Где", max_length=100, blank=True)
+    # оформление группы: значок, цвет и фон полянки (варианты в friends/views.py)
+    emoji = models.CharField(max_length=8, default="📚")
+    color = models.CharField(max_length=10, default="lime")
+    scene = models.CharField(max_length=10, default="meadow")
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name
+
+
+class GroupCallPeer(models.Model):
+    """Кто сейчас в групповом звонке. Каждый отмечается опросом, кто пропал на 10 сек - вышел."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="call_peers")
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="+")
+    seen = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["group", "student"], name="one_peer_per_group")]
+
+
+class GroupSignal(models.Model):
+    """Записка от одного участника звонка другому (offer или answer). Прочитал - удалили."""
+
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="+")
+    sender = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="+")
+    receiver = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=6)  # offer / answer
+    sdp = models.TextField()
 
 
 class GroupMessage(models.Model):

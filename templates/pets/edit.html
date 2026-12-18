@@ -17,7 +17,7 @@
     </form>
     <p class="muted">Это бесплатно, вещи останутся. Но дальше без помощи никак!</p>
   {% endif %}
-  <span class="seeds">🌱 {{ pet.seeds }} семечек</span>
+  <span class="seeds">🌱 {% if pet.seeds >= 1000000 %}∞{% else %}{{ pet.seeds }}{% endif %} семечек</span>
 </div>
 
 <div class="switch steps">

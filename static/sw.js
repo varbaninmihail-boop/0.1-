@@ -1,5 +1,5 @@
 // Service worker: запоминаем открытые страницы, чтобы без интернета хоть что-то показывалось
-const CACHE = 'grushhub-v6'
+const CACHE = 'grushhub-v8'
 const FILES = ['/static/css/app.css', '/static/js/splash.js', '/static/js/motion.js', '/static/img/logo.svg', '/static/img/icon-192.png']
 
 self.addEventListener('install', event => {
@@ -14,9 +14,12 @@ self.addEventListener('activate', event => {
   self.clients.claim()
 })
 
-// сначала сеть, если её нет — из кэша. POST (заявки, сообщения) не трогаем
+// сначала сеть, если её нет — из кэша. Только страницы и статика: опросы чатов, звонков
+// и новых сообщений идут мимо, иначе при плохой связи можно увидеть старые данные
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) return
+  const url = new URL(event.request.url)
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (event.request.mode !== 'navigate' && !url.pathname.startsWith('/static/')) return
 
   event.respondWith(
     fetch(event.request)

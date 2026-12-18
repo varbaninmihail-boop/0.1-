@@ -33,8 +33,9 @@ function webglOk() {
 // ---------- сцена ----------
 
 function makeRenderer(options = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, ...options })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  // на слабом телефоне без сглаживания и в обычном разрешении, иначе всё подтормаживает
+  const renderer = new THREE.WebGLRenderer({ antialias: !window.LITE, alpha: true, ...options })
+  renderer.setPixelRatio(window.LITE ? 1 : Math.min(devicePixelRatio, 2))
   renderer.toneMapping = THREE.NeutralToneMapping
   const pmrem = new THREE.PMREMGenerator(renderer)
   renderer.petEnv = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture
@@ -231,7 +232,8 @@ function bodyMaterial(kind, color) {
 // Мех как у плюшевой игрушки: одну и ту же форму рисуем слоями, каждый чуть дальше от поверхности,
 // и в каждом следующем слое остаётся меньше «ворсинок» (через шум и alphaTest)
 function fur(geometry, color, kind) {
-  const { len, layers, repeat } = FUR[kind]
+  const { len, repeat } = FUR[kind]
+  const layers = window.LITE ? Math.ceil(FUR[kind].layers / 3) : FUR[kind].layers  // меньше слоёв меха
   const noise = noiseTexture(repeat)
   const group = new THREE.Group()
   for (let i = 0; i <= layers; i++) {

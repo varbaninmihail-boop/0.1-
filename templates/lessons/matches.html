@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% load pets %}
 {% block content %}
-<form method="get" class="hero dark search-form snap">
+{% if not searched %}
+<form method="get" class="hero dark search-form">
   <h3>Формат встречи:</h3>
   <div class="tags">
     <label><input type="checkbox" name="fmt" value="очно" {% if "очно" in fmt %}checked{% endif %}><span>Очно</span></label>
@@ -23,11 +24,16 @@
 
   <button class="go-btn">{% include "_icon_search.html" %} Начать поиск</button>
 </form>
+{% else %}
+<div class="feed-top">
+  <a class="pill big" href="?{{ query }}&edit=1">← Фильтры</a>
+  <span class="muted">Нашли: {{ pairs|length }}</span>
+</div>
 
-<div class="feed" id="feed"{% if searched %} data-jump{% endif %}>
+<div class="feed" id="feed">
   {% for p in pairs %}
   <article class="swipe-card snap" data-id="{{ p.student.id }}"
-           data-go="{% if p.busy %}{% url 'lessons:chat' p.busy %}{% else %}{% url 'lessons:request' p.student.id %}{% endif %}">
+           data-go="{% if p.busy %}{% url 'lessons:chat' p.busy %}{% else %}{% url 'lessons:request' p.student.id %}?{{ query }}{% endif %}">
     <div class="swipe-pic" style="--h: {{ p.student.id }}">
       {% pet_view p.pet "tall" %}
       <span class="score" title="Совпадение по формуле кейса">{{ p.score }}</span>
@@ -78,5 +84,6 @@
   <p>← свайп влево: пропустить</p>
   <button type="button" class="go-btn">Понятно</button>
 </div>
+{% endif %}
 {% endif %}
 {% endblock %}

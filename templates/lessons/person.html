@@ -21,4 +21,14 @@
 </div>
 
 <a class="btn wide" href="{% url 'lessons:request' other.id %}">Позвать заниматься</a>
+{% if friend == "friend" %}
+  <a class="btn wide light" href="{% url 'friends:dm' other.id %}">Написать</a>
+{% elif friend == "sent" %}
+  <p class="muted center">Заявка в друзья отправлена</p>
+{% else %}
+  <form method="post" action="{% url 'friends:action' other.id 'add' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button class="btn wide light">{% if friend == "got" %}Принять в друзья{% else %}+ Добавить в друзья{% endif %}</button>
+  </form>
+{% endif %}
 {% endblock %}

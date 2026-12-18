@@ -1,6 +1,6 @@
 // Лента «найти пару»: листаешь вверх как в тиктоке, свайпаешь вбок как в тиндере. Без библиотек.
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || window.LITE
 
 // --- лента поиска пары ---
 const feed = document.getElementById('feed')
@@ -84,7 +84,7 @@ if (feed) {
 
   function yes(card) {
     fly(card, 1)
-    setTimeout(() => { location.href = card.dataset.go }, calm ? 0 : 280)
+    location.href = card.dataset.go  // уходим сразу, карточка улетает, пока грузится страница
   }
 
   function no(card) {
@@ -96,6 +96,9 @@ if (feed) {
       card.remove()
       next?.scrollIntoView({ behavior: 'auto' })
       if (unskip) unskip.hidden = false
-    }, calm ? 0 : 320)
+    }, calm ? 0 : 200)
   }
 }
+
+// на телефонах :active (вдавливание кнопки) срабатывает только если на странице есть обработчик касаний
+document.addEventListener('touchstart', () => {}, { passive: true })

@@ -5,10 +5,10 @@
 <div class="card reveal">
   <div class="row" style="justify-content:space-between">
     <h3>Уровень {{ level.number }}: {{ level.name }}</h3>
-    <span class="score">{{ points }}</span>
+    <span class="score">{% if points >= 1000000 %}∞{% else %}{{ points }}{% endif %}</span>
   </div>
   <div class="progress"><div style="width: {{ level.progress }}%"></div></div>
-  <p class="muted">До следующего уровня {{ level.left }} очков</p>
+  {% if points < 1000000 %}<p class="muted">До следующего уровня {{ level.left }} очков</p>{% endif %}
 </div>
 
 <div class="card reveal">
@@ -39,4 +39,14 @@
 </div>
 
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn gray wide">Выйти</button></form>
+<div class="card reveal lite-card">
+  <span>🐢 Облегчённый режим <small class="muted">для слабых телефонов: меньше анимаций и проще 3D</small></span>
+  <button type="button" class="btn gray" id="lite-btn"></button>
+</div>
+<script>
+  // включается сам, если телефон не тянет, но можно и руками
+  const liteBtn = document.getElementById('lite-btn')
+  liteBtn.textContent = window.LITE ? 'Выключить' : 'Включить'
+  liteBtn.onclick = () => { localStorage.setItem('lite', window.LITE ? '0' : '1'); location.reload() }
+</script>
 {% endblock %}
