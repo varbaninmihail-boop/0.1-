@@ -1,0 +1,14 @@
+<label>Аватар (необязательно)</label>{{ form.avatar }}{{ form.avatar.errors }}
+<label>Имя и первая буква фамилии</label>{{ form.name }}{{ form.name.errors }}
+<div class="row">
+  <div style="flex:1"><label>Класс</label>{{ form.grade }}</div>
+  <div style="flex:2"><label>Город</label>{{ form.city }}</div>
+</div>
+<label>Школа</label>{{ form.school }}{{ form.school.errors }}
+<label>Формат занятий</label>{{ form.format }}
+<label>Когда свободен</label>{{ form.available_days }}
+
+<label>С чем нужна помощь</label>
+<div class="chips">{% for c in form.need %}<label class="check">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+<label>С чем могу помочь</label>
+<div class="chips">{% for c in form.can %}<label class="check">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>

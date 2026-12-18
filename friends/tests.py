@@ -94,3 +94,42 @@ class AdminsTest(TestCase):
         user = User.objects.get(username="admin2")
         self.assertTrue(user.is_superuser and user.check_password("secret-pass-1"))
         self.assertGreater(user.student.pet.seeds, 10**8)
+
+
+class GroupCallTest(TestCase):
+    def setUp(self):
+        self.people = [make(f"P{i}") for i in range(5)]
+        self.group = Group.objects.create(name="ДЗ", owner=self.people[0])
+        self.group.members.add(*self.people)
+
+    def poll(self, who):
+        self.client.force_login(who.user)
+        return self.client.post(f"/groups/{self.group.id}/call/poll/")
+
+    def test_no_group_without_friends(self):
+        self.client.force_login(self.people[0].user)
+        self.client.post("/groups/new/", {"name": "Одиночка"})
+        self.assertEqual(Group.objects.count(), 1)
+
+    def test_rename_and_look(self):
+        self.client.force_login(self.people[1].user)
+        self.client.post(f"/groups/{self.group.id}/edit/", {"name": "Домашка", "emoji": "🧮", "color": "sky", "scene": "<script>"})
+        self.group.refresh_from_db()
+        self.assertEqual((self.group.name, self.group.emoji, self.group.color, self.group.scene), ("Домашка", "🧮", "sky", "meadow"))
+
+    def test_signals_and_limit(self):
+        a, b = self.people[:2]
+        self.poll(a)
+        self.assertEqual(self.poll(b).json()["peers"], [{"id": a.id, "name": a.name}])
+        # a звонит b: записка доходит один раз
+        self.client.force_login(a.user)
+        self.client.post(f"/groups/{self.group.id}/call/signal/", {"to": b.id, "kind": "offer", "sdp": "{}"})
+        self.assertEqual(self.poll(b).json()["signals"], [{"from": a.id, "kind": "offer", "sdp": "{}"}])
+        self.assertEqual(self.poll(b).json()["signals"], [])
+        # пинг у тех, кто не в звонке, показывает групповой звонок
+        self.client.force_login(self.people[4].user)
+        self.assertEqual(self.client.get("/ping/").json()["group_call"]["id"], self.group.id)
+        # больше четырёх нельзя
+        self.poll(self.people[2])
+        self.poll(self.people[3])
+        self.assertEqual(self.poll(self.people[4]).status_code, 409)

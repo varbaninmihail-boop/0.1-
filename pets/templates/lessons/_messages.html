@@ -1,0 +1,5 @@
+{% for msg in chat %}
+  <div class="msg {% if msg.author_id == me.id %}mine{% endif %}">{{ msg.text }}<small>{{ msg.created|time:"H:i" }}</small></div>
+{% empty %}
+  <p class="muted center">Напиши первым 👋</p>
+{% endfor %}

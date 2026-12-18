@@ -1,0 +1,103 @@
+<div class="pet-3d {{ size }}{% if bg %} with-bg{% endif %}" data-pet="{{ data }}"{% if live %} data-live{% endif %}{% if bg %} style="background-image: url('{{ bg }}')"{% endif %}>
+<svg class="pet {{ mood }} {{ size }}" viewBox="0 0 120 140" role="img" aria-label="Грушарик">
+  <defs>
+    <radialGradient id="g{{ uid }}" cx=".35" cy=".4" r=".75">
+      <stop offset=".5" stop-color="{{ main }}"/>
+      <stop offset="1" stop-color="{{ shade }}"/>
+    </radialGradient>
+    <clipPath id="c{{ uid }}"><path d="{{ path }}"/></clipPath>
+    {% if material == "plush" or material == "fluffy" %}
+    <filter id="n{{ uid }}"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter>
+    {% endif %}
+  </defs>
+
+  <ellipse class="pet-shadow" cx="60" cy="132" rx="34" ry="5" fill="#000" opacity=".1"/>
+
+  <g class="pet-body">
+    <path d="{{ path }}" fill="url(#g{{ uid }})"/>
+
+    <g clip-path="url(#c{{ uid }})">
+      <ellipse cx="44" cy="72" rx="12" ry="20" fill="#fff" opacity=".15"/>
+      {% if material == "gloss" or material == "ceramic" %}
+        <ellipse cx="44" cy="70" rx="7" ry="13" fill="#fff" opacity=".55" transform="rotate(-20 44 70)"/>
+        <circle cx="50" cy="52" r="2.5" fill="#fff" opacity=".7"/>
+      {% elif material == "dots" %}
+        <g fill="{{ shade }}" opacity=".45">
+          <ellipse cx="38" cy="106" rx="2" ry="1.4"/><ellipse cx="78" cy="112" rx="2" ry="1.4"/>
+          <ellipse cx="86" cy="92" rx="1.6" ry="1.2"/><ellipse cx="34" cy="88" rx="1.6" ry="1.2"/>
+          <ellipse cx="62" cy="120" rx="2" ry="1.4"/><ellipse cx="52" cy="60" rx="1.5" ry="1.1"/>
+          <ellipse cx="70" cy="66" rx="1.5" ry="1.1"/><ellipse cx="90" cy="104" rx="1.5" ry="1.1"/>
+          <ellipse cx="46" cy="120" rx="1.5" ry="1.1"/><ellipse cx="28" cy="100" rx="1.5" ry="1.1"/>
+        </g>
+      {% elif material == "plush" or material == "fluffy" %}
+        <rect width="120" height="140" filter="url(#n{{ uid }})" opacity=".35" style="mix-blend-mode:multiply"/>
+      {% endif %}
+
+      {% if neck == "band" %}
+        <path d="M0 58Q60 68 120 58V67Q60 77 0 67Z" fill="#E5484D" transform="translate(0 {{ top }})"/>
+      {% endif %}
+    </g>
+
+    <!-- лицо -->
+    {% if mood == "dead" %}
+      <path d="M44 80l8 8m0-8l-8 8M68 80l8 8m0-8l-8 8" stroke="#1c1f1d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M51 100q4.5-4 9 0t9 0" stroke="#1c1f1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    {% else %}
+      <g fill="#1c1f1d"><ellipse cx="48" cy="84" rx="4.5" ry="5.5"/><ellipse cx="72" cy="84" rx="4.5" ry="5.5"/></g>
+      <g fill="#fff"><circle cx="49.5" cy="82" r="1.6"/><circle cx="73.5" cy="82" r="1.6"/></g>
+      {% if mood == "happy" %}
+        <path d="M51 95Q60 107 69 95Q60 99 51 95Z" fill="#1c1f1d"/>
+        <g fill="#FF8FA3" opacity=".6"><circle cx="38" cy="94" r="5"/><circle cx="82" cy="94" r="5"/></g>
+      {% elif mood == "ok" %}
+        <path d="M54 97Q60 101 66 97" stroke="#1c1f1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      {% else %}
+        <path d="M41 75l10 3M79 75l-10 3" stroke="#1c1f1d" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M53 101Q60 95 67 101" stroke="#1c1f1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path class="pet-tear" d="M42 92q-3 5 0 7t0-7z" fill="#6EC6FF"/>
+      {% endif %}
+    {% endif %}
+
+    <!-- очки -->
+    {% if face == "glasses" %}
+      <g stroke="#1c1f1d" stroke-width="2.5" fill="#fff" fill-opacity=".25">
+        <circle cx="48" cy="84" r="9"/><circle cx="72" cy="84" r="9"/><path d="M57 84h6" fill="none"/>
+      </g>
+    {% elif face == "shades" %}
+      <g fill="#1c1f1d"><rect x="37" y="78" width="22" height="13" rx="6"/><rect x="61" y="78" width="22" height="13" rx="6"/></g>
+      <path d="M58 82h4" stroke="#1c1f1d" stroke-width="2.5"/>
+      <path d="M41 81l5 0" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>
+    {% endif %}
+
+    <!-- на шее -->
+    {% if neck == "bow" %}
+      <path d="M60 110L47 103V117ZM60 110L73 103V117Z" fill="#E5484D"/><circle cx="60" cy="110" r="3.5" fill="#B8343A"/>
+    {% elif neck == "medal" %}
+      <path d="M50 102L60 114L70 102" stroke="#2D6CDF" stroke-width="4" fill="none"/>
+      <circle cx="60" cy="118" r="7" fill="#FFC83D" stroke="#D99A00" stroke-width="2"/>
+      <path d="M60 114.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" fill="#fff"/>
+    {% endif %}
+
+    <!-- голова: хвостик, шапки и нимб у засохшего -->
+    <g transform="translate(0 {{ top }})">
+      {% if hat == "leaf" or not hat %}
+        <path d="M60 31C60 25 61 21 64 17" stroke="#7A5230" stroke-width="3" fill="none" stroke-linecap="round"/>
+      {% endif %}
+      {% if hat == "leaf" %}
+        <path d="M63 21C69 11 81 12 85 16C79 25 69 26 63 21Z" fill="#5CC46C" stroke="#2E8A3E" stroke-width="1.2"/>
+      {% elif hat == "cap" %}
+        <path d="M39 35C39 17 81 17 81 35Z" fill="#2D6CDF"/><path d="M60 35h30c4 0 4 5 0 5H60Z" fill="#1F4FA8"/>
+        <circle cx="60" cy="20" r="2.5" fill="#1F4FA8"/>
+      {% elif hat == "crown" %}
+        <path d="M42 33L44 14L52 24L60 9L68 24L76 14L78 33Z" fill="#FFC83D" stroke="#D99A00" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="60" cy="27" r="3" fill="#E5484D"/>
+      {% elif hat == "beanie" %}
+        <path d="M38 37C38 11 82 11 82 37Z" fill="#E5484D"/>
+        <rect x="36" y="31" width="48" height="8" rx="4" fill="#F7C6C8"/><circle cx="60" cy="11" r="6" fill="#fff"/>
+      {% endif %}
+      {% if mood == "dead" %}
+        <ellipse class="pet-halo" cx="60" cy="4" rx="16" ry="4" stroke="#FFC83D" stroke-width="3" fill="none"/>
+      {% endif %}
+    </g>
+  </g>
+</svg>
+</div>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load pets static %}
+{% block content %}
+<div class="hero dark chat-hero">
+  <a class="back" href="{% url 'friends:list' %}">← друзья и группы</a>
+  <div class="group-head">
+    <span class="ava group" style="background: {{ color }}">{{ group.emoji }}</span>
+    <h1>{{ group.name }}</h1>
+    <a class="round" href="{% url 'friends:group_call' group.id %}" aria-label="Звонок в группе">📞</a>
+    <a class="round" href="{% url 'friends:group_call' group.id %}?video=1" aria-label="Видеозвонок в группе">🎥</a>
+  </div>
+  {% if group.subject or group.when %}
+    <p class="muted">📚 {{ group.subject|default:"Занятие" }}{% if group.when %} · {{ group.when }}{% endif %}{% if group.place %} · {{ group.place }}{% endif %}</p>
+  {% endif %}
+  {% if in_call %}<a class="go-btn" href="{% url 'friends:group_call' group.id %}">🔊 Идёт звонок ({{ in_call }}) · войти</a>{% endif %}
+</div>
+
+<!-- грушарики всей группы тусуются вместе -->
+<div class="buddies scene-{{ group.scene }}" id="buddies" style="--n: {{ members|length }}; --accent: {{ color }}">
+  {% for m in members %}
+    <div class="buddy" style="--i: {{ forloop.counter0 }}">
+      {% pet_view m.p "small" %}
+      <a href="{% url 'lessons:person' m.id %}">{{ m.name }}</a>
+    </div>
+  {% endfor %}
+</div>
+<p class="muted center tiny">Нажми на грушарика, и он кого-нибудь обнимет 🍐</p>
+
+{% if can_invite %}
+<details class="card">
+  <summary>+ Позвать друзей</summary>
+  <form method="post" action="{% url 'friends:group_action' group.id 'invite' %}">
+    {% csrf_token %}
+    <div class="tags">{% for f in can_invite %}<label><input type="checkbox" name="friends" value="{{ f.id }}"><span>{{ f.name }}</span></label>{% endfor %}</div>
+    <button class="btn">Позвать</button>
+  </form>
+</details>
+{% endif %}
+
+<details class="card">
+  <summary>⚙️ Название и оформление</summary>
+  <form method="post" action="{% url 'friends:group_action' group.id 'edit' %}">
+    {% csrf_token %}
+    <label>Название</label>
+    <input type="text" name="name" value="{{ group.name }}" maxlength="60" required>
+    <label>Значок</label>
+    <div class="tags pick">{% for e in emojis %}<label><input type="radio" name="emoji" value="{{ e }}" {% if e == group.emoji %}checked{% endif %}><span>{{ e }}</span></label>{% endfor %}</div>
+    <label>Цвет</label>
+    <div class="tags pick">{% for key, hex in colors.items %}<label><input type="radio" name="color" value="{{ key }}" {% if key == group.color %}checked{% endif %}><span class="swatch" style="background: {{ hex }}"></span></label>{% endfor %}</div>
+    <label>Где тусуются грушарики</label>
+    <div class="tags pick">{% for key, title in scenes.items %}<label><input type="radio" name="scene" value="{{ key }}" {% if key == group.scene %}checked{% endif %}><span>{{ title }}</span></label>{% endfor %}</div>
+    <button class="btn wide">Сохранить</button>
+  </form>
+</details>
+
+{% include "friends/_chat.html" with group=True %}
+
+<form method="post" action="{% url 'friends:group_action' group.id 'leave' %}" class="center">
+  {% csrf_token %}<button class="btn gray">Выйти из группы</button>
+</form>
+<script src="{% static 'js/buddies.js' %}"></script>
+{% endblock %}

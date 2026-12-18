@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from matching.models import Student
 
@@ -20,6 +21,10 @@ class Meeting(models.Model):
     when = models.CharField("Когда", max_length=100)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAIT)
     notes = models.TextField("Общие заметки", blank=True)  # заметки из комнаты
+    # общий таймер комнаты: сколько всего, сколько осталось на паузе и когда кончится, если идёт
+    timer_total = models.PositiveIntegerField(default=25 * 60)
+    timer_left = models.PositiveIntegerField(default=25 * 60)
+    timer_end = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -33,6 +38,13 @@ class Meeting(models.Model):
 
     def has(self, student):
         return student in (self.from_student, self.to_student)
+
+    def timer_now(self):
+        """Сколько секунд осталось прямо сейчас и идёт ли таймер."""
+        if not self.timer_end:
+            return self.timer_left, False
+        left = max(0, round((self.timer_end - timezone.now()).total_seconds()))
+        return left, left > 0
 
 
 class Lesson(models.Model):

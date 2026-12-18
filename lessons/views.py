@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -87,11 +87,16 @@ def leaders(request):
 @login_required
 def matches(request):
     me = current_student(request)
+    query = request.GET
+    if query and "edit" not in query:
+        request.session["match_filters"] = query.urlencode()  # запоминаем, чтобы в следующий раз не выбирать заново
+    elif not query:
+        query = QueryDict(request.session.get("match_filters", ""))
     # теги из формы; если ничего не выбрано - берём из профиля
-    need = request.GET.getlist("need") or services.subjects(me.need_help)
-    can = request.GET.getlist("can") or services.subjects(me.can_help)
-    fmt = request.GET.getlist("fmt")  # очно / онлайн, ничего не выбрано = любой
-    topic = request.GET.get("topic", "").strip()
+    need = query.getlist("need") or services.subjects(me.need_help)
+    can = query.getlist("can") or services.subjects(me.can_help)
+    fmt = query.getlist("fmt")  # очно / онлайн, ничего не выбрано = любой
+    topic = query.get("topic", "").strip()
 
     people = Student.objects.select_related("pet").prefetch_related("skills")
     pairs = services.find_matches(me, people, need, can)
@@ -240,8 +245,28 @@ def room(request, pk):
         messages.error(request, "Комната откроется после подтверждения")
         return redirect("lessons:chat", pk=pk)
 
+    if request.GET.get("timer"):
+        left, running = meeting.timer_now()
+        return JsonResponse({"left": left, "running": running, "total": meeting.timer_total})
+
     if request.method == "POST":
         what = request.POST.get("what")
+        if what == "timer":
+            # таймер общий: кто нажал, у того и меняется у обоих
+            left, running = meeting.timer_now()
+            action = request.POST.get("action")
+            if action == "start" and not running and left > 0:
+                meeting.timer_end = timezone.now() + timedelta(seconds=left)
+            elif action == "pause" and running:
+                meeting.timer_left, meeting.timer_end = left, None
+            elif action == "reset":
+                meeting.timer_left, meeting.timer_end = meeting.timer_total, None
+            elif action == "set" and request.POST.get("min") in ("15", "25", "45"):
+                meeting.timer_total = meeting.timer_left = int(request.POST["min"]) * 60
+                meeting.timer_end = None
+            meeting.save()
+            left, running = meeting.timer_now()
+            return JsonResponse({"left": left, "running": running, "total": meeting.timer_total})
         if what == "notes":
             meeting.notes = request.POST.get("notes", "")
             meeting.save()

@@ -1,0 +1,11 @@
+<a class="card meet reveal" href="{% url 'lessons:chat' m.id %}">
+  <div class="person">
+    {% include "_avatar.html" with s=m.partner %}
+    <div class="info">
+      <b>{{ m.partner.name }}</b>
+      <span class="muted">{% if m.last %}{{ m.last }}{% else %}{% for l in m.lessons.all %}{{ l.subject }}{% if not forloop.last %} ⇄ {% endif %}{% endfor %}{% endif %}</span>
+    </div>
+    {% if m.new_request %}<span class="badge new">заявка</span>{% endif %}
+  </div>
+  <div class="meet-foot"><span>{{ m.when }}</span><span>{{ m.format }} · {{ m.get_status_display|lower }}</span></div>
+</a>

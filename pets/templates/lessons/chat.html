@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'lessons:chats' %}">← чаты</a>
+<div class="person">
+  {% include "_avatar.html" with s=partner %}
+  <div class="info"><b>{{ partner.name }}</b><span class="muted">{{ partner.grade }} класс, {{ partner.school }}</span></div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <p>
+    {% for l in m.lessons.all %}
+      {% if l.teacher == me %}ты{% else %}{{ l.teacher.name }}{% endif %} →
+      {% if l.student == me %}тебе{% else %}{{ l.student.name }}{% endif %}: <b>{{ l.subject }}</b><br>
+    {% endfor %}
+  </p>
+  <p class="muted">{{ m.when }} · {{ m.place }} · <b>{{ m.get_status_display }}</b></p>
+  {% if m.exchange %}<span class="badge lime">⇄ обмен</span>{% endif %}
+
+  <div class="row" style="margin-top:8px">
+    {% if m.status == "wait" and m.to_student == me %}
+      <form method="post" action="{% url 'lessons:action' m.id 'accept' %}">{% csrf_token %}<button class="btn">Принять</button></form>
+      <form method="post" action="{% url 'lessons:action' m.id 'decline' %}">{% csrf_token %}<button class="btn danger">Отказаться</button></form>
+    {% elif m.status == "ok" %}
+      {% if m.format == "онлайн" %}<a class="btn light" href="{% url 'lessons:room' m.id %}">Онлайн-комната</a>{% endif %}
+      <form method="post" action="{% url 'lessons:action' m.id 'done' %}">{% csrf_token %}<button class="btn">Занятие прошло</button></form>
+    {% elif m.status == "done" %}
+      {% if m.format == "онлайн" %}<a class="btn gray" href="{% url 'lessons:room' m.id %}">Комната</a>{% endif %}
+      {% if reviewed %}<span class="badge">отзыв оставлен</span>{% else %}<a class="btn" href="{% url 'lessons:review' m.id %}">Оставить отзыв</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="messages" id="messages">{% include "lessons/_messages.html" %}</div>
+
+<form method="post" class="send">
+  {% csrf_token %}
+  <input type="text" name="text" placeholder="Сообщение" maxlength="1000" required autocomplete="off">
+  <button class="btn">➤</button>
+</form>
+
+<script>
+  // новые сообщения подтягиваем раз в 4 секунды, вебсокеты для хакатона это перебор
+  const box = document.getElementById('messages')
+  window.scrollTo(0, document.body.scrollHeight)
+  setInterval(() => {
+    fetch('?part=1').then(r => r.text()).then(html => {
+      if (html.trim() !== box.innerHTML.trim()) {
+        box.innerHTML = html
+        window.scrollTo(0, document.body.scrollHeight)
+      }
+    }).catch(() => {})
+  }, 4000)
+</script>
+{% endblock %}

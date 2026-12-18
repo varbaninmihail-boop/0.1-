@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="call" id="call"
+     data-video="{% if video %}1{% endif %}"
+     data-call="{{ call.id|default:'' }}"
+     data-start="{% url 'friends:call_start' friend.id %}"
+     data-back="{% url 'friends:dm' friend.id %}">
+  {% csrf_token %}
+  <video id="remote" autoplay playsinline></video>
+  <video id="local" autoplay playsinline muted></video>
+
+  <div class="call-who">
+    {% include "_avatar.html" with s=friend size="big" %}
+    <h2>{{ friend.name }}</h2>
+    <p id="status">{% if call %}{% if video %}Видеозвонок{% else %}Звонит тебе{% endif %}{% else %}Подключаемся…{% endif %}</p>
+  </div>
+
+  <div class="call-btns">
+    {% if call %}
+      <button class="round green" id="pick" aria-label="Ответить">📞</button>
+    {% endif %}
+    <button class="round" id="mute" aria-label="Выключить микрофон" hidden>🎙️</button>
+    {% if video %}<button class="round" id="cam" aria-label="Выключить камеру" hidden>📷</button>{% endif %}
+    <button class="round" id="screen" aria-label="Показать экран" hidden>🖥️</button>
+    <button class="round red" id="hangup" aria-label="Положить трубку">✕</button>
+  </div>
+</div>
+<script type="module" src="{% static 'js/call.js' %}"></script>
+{% endblock %}

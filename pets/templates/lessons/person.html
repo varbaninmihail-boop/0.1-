@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "lessons/_profile_top.html" with s=other %}
+
+<div class="card reveal">
+  <p class="muted">Может помочь</p>
+  <div>{% for s in other.can_help %}<span class="badge lime">{{ s.subject }}</span>{% empty %}<span class="muted">пока ничего</span>{% endfor %}</div>
+  <p class="muted">Нужна помощь</p>
+  <div>{% for s in other.need_help %}<span class="badge">{{ s.subject }}</span>{% empty %}<span class="muted">пока ничего</span>{% endfor %}</div>
+</div>
+
+<h2 class="section">Отзывы</h2>
+<div class="card reveal">
+  {% if reviews %}
+    <p><b>{{ stars }}★</b> · {{ reviews|length }} отз.</p>
+    <div>{% for tag, n in tags %}<span class="badge lime">{{ tag }} ×{{ n }}</span>{% endfor %}</div>
+    {% for r in reviews %}{% if r.text %}<p>«{{ r.text }}» <span class="muted">— {{ r.author.name }}</span></p>{% endif %}{% endfor %}
+  {% else %}
+    <p class="muted">Отзывов пока нет</p>
+  {% endif %}
+</div>
+
+<a class="btn wide" href="{% url 'lessons:request' other.id %}">Позвать заниматься</a>
+{% if friend == "friend" %}
+  <a class="btn wide light" href="{% url 'friends:dm' other.id %}">Написать</a>
+{% elif friend == "sent" %}
+  <p class="muted center">Заявка в друзья отправлена</p>
+{% else %}
+  <form method="post" action="{% url 'friends:action' other.id 'add' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button class="btn wide light">{% if friend == "got" %}Принять в друзья{% else %}+ Добавить в друзья{% endif %}</button>
+  </form>
+{% endif %}
+{% endblock %}

@@ -174,3 +174,26 @@ class LeadersTest(TestCase):
         self.assertEqual(self.client.get("/?period=month").context["my_place"], 2)
         self.assertEqual(self.client.get("/?period=week").context["my_place"], 1)
         self.assertNotContains(self.client.get("/"), "Босс")
+
+
+class RoomTimerTest(TestCase):
+    def test_shared_timer_and_saved_filters(self):
+        a = Student.objects.create(user=User.objects.create_user("a1", password="pass12345"), name="А", grade=10, school="1")
+        b = Student.objects.create(user=User.objects.create_user("b1", password="pass12345"), name="Б", grade=10, school="1")
+        m = Meeting.objects.create(from_student=a, to_student=b, format="онлайн", place="x", when="y", status="ok")
+        self.client.force_login(a.user)
+        self.client.post(f"/room/{m.id}/", {"what": "timer", "action": "set", "min": "15"})
+        self.client.post(f"/room/{m.id}/", {"what": "timer", "action": "start"})
+        # второй видит, что таймер идёт
+        self.client.force_login(b.user)
+        state = self.client.get(f"/room/{m.id}/?timer=1").json()
+        self.assertTrue(state["running"])
+        self.assertGreater(state["left"], 15 * 60 - 5)
+        self.client.post(f"/room/{m.id}/", {"what": "timer", "action": "reset"})
+        self.assertEqual(self.client.get(f"/room/{m.id}/?timer=1").json(), {"left": 900, "running": False, "total": 900})
+
+        # фильтры поиска запоминаются
+        self.client.get("/match/?need=Физика&fmt=онлайн")
+        page = self.client.get("/match/")
+        self.assertEqual(page.context["need"], ["Физика"])
+        self.assertEqual(page.context["fmt"], ["онлайн"])

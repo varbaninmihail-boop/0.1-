@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'login' %}">← назад</a>
+<h1>Демо-вход</h1>
+<p class="muted center">Ученики из students_base.json. Совет для показа: id 6 и id 37 дают друг другу 100 баллов.</p>
+{% for s in students %}
+  <form method="post" action="{% url 'demo_login' s.id %}" class="card">
+    {% csrf_token %}
+    <button class="person" style="background:none;border:0;width:100%;text-align:left;font:inherit;cursor:pointer">
+      {% include "_avatar.html" %}
+      <span class="info"><b>{{ s.name }}</b> <span class="muted">id {{ s.id }} · {{ s.grade }} класс, {{ s.school }}</span></span>
+    </button>
+  </form>
+{% endfor %}
+{% endblock %}

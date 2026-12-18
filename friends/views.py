@@ -7,15 +7,25 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from lessons.models import Meeting
+from lessons.models import Message as LessonMessage
 from lessons.views import current_student
 from matching.models import SUBJECTS, Student
 from pets.services import get_pet
 
-from .models import Call, Friendship, Group, GroupMessage, Message
+from .models import Call, Friendship, Group, GroupCallPeer, GroupMessage, GroupSignal, Message
 
 RING_SECONDS = 40  # столько звонит входящий, потом считаем пропущенным
+PEER_SECONDS = 10  # кто в групповом звонке не отмечался столько секунд - вышел
+MAX_IN_CALL = 4  # каждый шлёт звук каждому напрямую, больше 4 телефон и интернет не вытянут
+
+# оформление групп
+EMOJIS = ["📚", "🧮", "🧪", "🌍", "💻", "🎨", "⚽", "🎮", "🍐", "🔥", "🎵", "📝"]
+COLORS = {"lime": "#74D13B", "mint": "#4FE0B0", "sky": "#6CB8FF", "pink": "#FF8FB1", "sun": "#FFD23F", "grape": "#B48CFF"}
+SCENES = {"meadow": "Полянка", "beach": "Пляж", "space": "Космос", "night": "Ночь", "class": "Класс"}
 
 
 def friend_ids(me):
@@ -57,6 +67,7 @@ def friends(request):
         })
     for g in me.study_groups.all():
         last = g.chat.select_related("author").last()
+        g.hex = COLORS.get(g.color, COLORS["lime"])
         dialogs.append({"group": g, "url": reverse("friends:group", args=[g.id]), "last": last, "unread": 0})
     # без сообщений - вниз
     dialogs.sort(key=lambda d: d["last"].created if d["last"] else timezone.now() - timedelta(days=9999), reverse=True)
@@ -67,9 +78,9 @@ def friends(request):
         s.state = "friend" if s.id in ids else "sent" if s.id in sent else ""
 
     return render(request, "friends/friends.html", {
-        "me": me, "dialogs": dialogs, "q": q, "found": found,
+        "me": me, "dialogs": dialogs, "q": q, "found": found, "has_friends": bool(ids), "colors": COLORS,
         "incoming": Friendship.objects.filter(to_student=me, accepted=False).select_related("from_student"),
-        "tab": "chats",
+        "tab": "friends",
     })
 
 
@@ -107,6 +118,7 @@ def message_json(m, me, author=None):
     }
 
 
+@never_cache
 @login_required
 def dm(request, pk):
     me = current_student(request)
@@ -131,9 +143,10 @@ def dm(request, pk):
     chat = list(between)[-100:]
     for m in chat:
         m.mine = m.sender_id == me.id
-    return render(request, "friends/dm.html", {"me": me, "friend": friend, "chat": chat, "tab": "chats"})
+    return render(request, "friends/dm.html", {"me": me, "friend": friend, "chat": chat, "tab": "friends"})
 
 
+@never_cache
 @login_required
 def ping(request):
     """Опрашивается со всех страниц: непрочитанное, заявки и входящий звонок."""
@@ -141,12 +154,26 @@ def ping(request):
     data = {
         "unread": Message.objects.filter(receiver=me, read=False).count(),
         "requests": Friendship.objects.filter(to_student=me, accepted=False).count(),
+        "meetings": Meeting.objects.filter(to_student=me, status="wait").count(),
         "call": None,
     }
+    # «отпечаток» всего, что видно в списках чатов: поменялся - страница со списком перезагрузится
+    last_dm = Message.objects.filter(Q(sender=me) | Q(receiver=me)).order_by("-id").values_list("id", flat=True).first()
+    last_group = GroupMessage.objects.filter(group__members=me).order_by("-id").values_list("id", flat=True).first()
+    my_meetings = Meeting.objects.filter(Q(from_student=me) | Q(to_student=me))
+    data["stamp"] = "-".join(str(x) for x in [
+        last_dm, last_group, data["requests"], len(friend_ids(me)), me.study_groups.count(),
+        my_meetings.count(), my_meetings.filter(status="ok").count(), LessonMessage.objects.filter(meeting__in=my_meetings).count(),
+    ])
     fresh = timezone.now() - timedelta(seconds=RING_SECONDS)
     call = Call.objects.filter(callee=me, status="ring", created__gte=fresh).select_related("caller").last()
     if call:
         data["call"] = {"id": call.id, "name": call.caller.name, "video": call.video}
+    # в какой-то из моих групп идёт звонок, а меня там нет - позовём
+    alive = GroupCallPeer.objects.filter(group__members=me, seen__gte=timezone.now() - timedelta(seconds=PEER_SECONDS))
+    talking = alive.exclude(group__call_peers__student=me).select_related("group").first()
+    if talking:
+        data["group_call"] = {"id": talking.group_id, "name": talking.group.name}
     return JsonResponse(data)
 
 
@@ -156,6 +183,9 @@ def ping(request):
 def group_new(request):
     me = current_student(request)
     friends_list = Student.objects.filter(pk__in=friend_ids(me))
+    if not friends_list:
+        messages.error(request, "Группу можно создать, когда есть хотя бы один друг")
+        return redirect("friends:list")
     if request.method == "POST":
         name = request.POST.get("name", "").strip()[:60]
         if not name:
@@ -167,9 +197,9 @@ def group_new(request):
                 when=request.POST.get("when", "").strip()[:100], place=request.POST.get("place", "").strip()[:100],
             )
             # звать можно только своих друзей
-            group.members.add(me, *friends_list.filter(pk__in=request.POST.getlist("friends")))
+            group.members.add(me, *friends_list.filter(pk__in=[i for i in request.POST.getlist("friends") if i.isdigit()]))
             return redirect("friends:group", pk=group.pk)
-    return render(request, "friends/group_new.html", {"friends": friends_list, "subjects": SUBJECTS, "tab": "chats"})
+    return render(request, "friends/group_new.html", {"friends": friends_list, "subjects": SUBJECTS, "tab": "friends"})
 
 
 def my_group(request, pk):
@@ -180,6 +210,7 @@ def my_group(request, pk):
     return me, group
 
 
+@never_cache
 @login_required
 def group(request, pk):
     me, group = my_group(request, pk)
@@ -206,7 +237,9 @@ def group(request, pk):
     return render(request, "friends/group.html", {
         "me": me, "group": group, "members": members, "chat": messages_list,
         "can_invite": Student.objects.filter(pk__in=friend_ids(me) - in_group),
-        "tab": "chats",
+        "emojis": EMOJIS, "colors": COLORS, "scenes": SCENES, "color": COLORS.get(group.color, COLORS["lime"]),
+        "in_call": GroupCallPeer.objects.filter(group=group, seen__gte=timezone.now() - timedelta(seconds=PEER_SECONDS)).count(),
+        "tab": "friends",
     })
 
 
@@ -217,12 +250,82 @@ def group_action(request, pk, action):
     if action == "invite":
         # позвать в группу может любой участник, но только своих друзей
         group.members.add(*Student.objects.filter(pk__in=friend_ids(me) & {int(i) for i in request.POST.getlist("friends") if i.isdigit()}))
+    elif action == "edit":
+        # название и оформление может менять любой участник
+        name = request.POST.get("name", "").strip()[:60]
+        if name:
+            group.name = name
+        if request.POST.get("emoji") in EMOJIS:
+            group.emoji = request.POST["emoji"]
+        if request.POST.get("color") in COLORS:
+            group.color = request.POST["color"]
+        if request.POST.get("scene") in SCENES:
+            group.scene = request.POST["scene"]
+        group.save()
     elif action == "leave":
         group.members.remove(me)
         if not group.members.exists():
             group.delete()
         return redirect("friends:list")
     return redirect("friends:group", pk=pk)
+
+
+# --- звонок в группе ---
+# Без медиасервера: каждый соединяется с каждым напрямую (WebRTC mesh),
+# а сервер только передаёт записки offer/answer и помнит, кто сейчас в звонке
+
+def fresh_peers(group):
+    old = timezone.now() - timedelta(seconds=PEER_SECONDS)
+    gone = GroupCallPeer.objects.filter(group=group, seen__lt=old)
+    GroupSignal.objects.filter(group=group, receiver__in=gone.values("student")).delete()
+    gone.delete()
+    return GroupCallPeer.objects.filter(group=group).select_related("student")
+
+
+@login_required
+def group_call(request, pk):
+    me, group = my_group(request, pk)
+    return render(request, "friends/group_call.html", {"group": group, "me": me, "video": request.GET.get("video") == "1"})
+
+
+@never_cache
+@login_required
+@require_POST
+def group_call_poll(request, pk):
+    """Отмечаемся «я тут», получаем список участников и записки для нас."""
+    me, group = my_group(request, pk)
+    peers = fresh_peers(group)
+    if not peers.filter(student=me).exists() and peers.count() >= MAX_IN_CALL:
+        return JsonResponse({"error": f"В звонке уже {MAX_IN_CALL} человека, больше не потянет"}, status=409)
+    GroupCallPeer.objects.update_or_create(group=group, student=me)
+
+    mine = GroupSignal.objects.filter(group=group, receiver=me)
+    signals = [{"from": x.sender_id, "kind": x.kind, "sdp": x.sdp} for x in mine]
+    mine.delete()
+    return JsonResponse({
+        "me": me.id,
+        "peers": [{"id": p.student_id, "name": p.student.name} for p in peers if p.student_id != me.id],
+        "signals": signals,
+    })
+
+
+@login_required
+@require_POST
+def group_call_signal(request, pk):
+    me, group = my_group(request, pk)
+    to = fresh_peers(group).filter(student_id=request.POST.get("to")).first()
+    if to and request.POST.get("kind") in ("offer", "answer"):
+        GroupSignal.objects.create(group=group, sender=me, receiver=to.student, kind=request.POST["kind"], sdp=request.POST["sdp"])
+    return JsonResponse({"ok": bool(to)})
+
+
+@login_required
+@require_POST
+def group_call_leave(request, pk):
+    me, group = my_group(request, pk)
+    GroupCallPeer.objects.filter(group=group, student=me).delete()
+    GroupSignal.objects.filter(Q(sender=me) | Q(receiver=me), group=group).delete()
+    return JsonResponse({"ok": True})
 
 
 # --- звонки ---
@@ -264,6 +367,7 @@ def my_call(request, call_id):
     return call
 
 
+@never_cache
 @login_required
 def call_state(request, call_id):
     call = my_call(request, call_id)

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'lessons:matches' %}?{{ request.GET.urlencode }}">← назад</a>
+<h1>Заявка для {{ other.name }}</h1>
+
+<form method="post" id="form">
+  {% csrf_token %}
+  <label>С чем нужна помощь</label>
+  <select name="subject">
+    {% for t in topics %}<option value="{{ t.subject }}">{{ t.subject }}{% if t.topic %}: {{ t.topic }}{% endif %}</option>{% endfor %}
+  </select>
+
+  <p class="muted">Тут только предметы, с которыми тебе нужна помощь и в которых {{ other.name }} разбирается.</p>
+
+  {% if pair.mutual %}
+    <label class="check">
+      <input type="checkbox" name="exchange" checked>
+      Обмен: я тоже помогу (сразу два занятия)
+    </label>
+    <select name="back_subject">
+      {% for s in pair.mutual %}<option>{{ s }}</option>{% endfor %}
+    </select>
+    <p class="muted">Только то, что ты можешь и что нужно {{ other.name }}.</p>
+  {% endif %}
+
+  <label>Формат</label>
+  {% for f in formats %}
+    <label class="check"><input type="radio" name="format" value="{{ f }}" {% if forloop.first %}checked{% endif %}> {{ f }}</label>
+  {% endfor %}
+
+  <div id="place-box">
+    <label>Где встретимся</label>
+    <select name="place">{% for p in places %}<option>{{ p }}</option>{% endfor %}</select>
+  </div>
+
+  <div class="tip">
+    Встречайтесь только в школе или в людных местах: библиотека, коворкинг.
+    Не зовите домой и не давайте свой адрес. Скажите родителям, куда идёте.
+  </div>
+
+  <label>Когда</label>
+  <input type="text" name="when" required maxlength="100" placeholder="{{ other.available_days|default:'Например: Ср 16:00' }}">
+
+  <button class="btn wide">Отправить заявку</button>
+</form>
+
+<script>
+  // место нужно только для очной встречи
+  const form = document.getElementById('form')
+  const placeBox = document.getElementById('place-box')
+  function togglePlace() {
+    placeBox.hidden = form.format.value !== 'очно'
+  }
+  form.addEventListener('change', togglePlace)
+  togglePlace()
+</script>
+{% endblock %}

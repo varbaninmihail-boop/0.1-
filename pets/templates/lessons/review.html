@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Как прошло занятие?</h1>
+<p class="muted">Отзыв про {{ other.name }}. Его увидят другие ученики.</p>
+
+<form method="post">
+  {% csrf_token %}
+  <label>Оценка</label>
+  <div class="stars">
+    {% for n in stars %}
+      <input type="radio" name="stars" value="{{ n }}" id="star{{ n }}" required><label for="star{{ n }}">{{ n }}★</label>
+    {% endfor %}
+  </div>
+
+  <label>Что понравилось</label>
+  {% for t in tags %}
+    <label class="check"><input type="checkbox" name="tags" value="{{ t }}"> {{ t }}</label>
+  {% endfor %}
+
+  <label>Пару слов (необязательно)</label>
+  <textarea name="text" placeholder="Например: разобрали теорию вероятностей, стало понятнее"></textarea>
+
+  <button class="btn wide">Отправить отзыв</button>
+</form>
+{% endblock %}
