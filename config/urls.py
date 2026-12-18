@@ -13,4 +13,5 @@ urlpatterns = [
     path("", include("matching.urls")),
     path("", include("lessons.urls")),
     path("", include("pets.urls")),
+    path("", include("friends.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

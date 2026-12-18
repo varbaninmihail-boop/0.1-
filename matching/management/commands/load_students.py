@@ -24,6 +24,8 @@ class Command(BaseCommand):
             student, created = Student.objects.update_or_create(id=row["id"], defaults={
                 "name": row["name"], "grade": row["grade"], "school": row["school"],
                 "format": row["format"], "available_days": row["available_days"], "rating": row["rating"],
+                # в базе кейса города нет. для демо раскидываем часть по другим городам, чтобы фильтр «Город» что-то менял
+                "city": row.get("city") or demo_city(row["id"]),
             })
             student.skills.all().delete()
             for kind, key in [(Skill.Kind.CAN_HELP, "can_help"), (Skill.Kind.NEED_HELP, "need_help")]:
@@ -38,6 +40,10 @@ class Command(BaseCommand):
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS(f"Загрузили {len(rows)} учеников"))
+
+
+def demo_city(i):
+    return "Нерюнгри" if i % 5 == 0 else "Мирный" if i % 7 == 0 else "Якутск"
 
 
 def give_demo_points(student):

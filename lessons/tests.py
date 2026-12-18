@@ -48,10 +48,16 @@ class FlowTest(TestCase):
 
     def test_full_flow(self):
         self.client.login(username="k", password="pass12345")
-        page = self.client.get("/match/")
-        self.assertContains(page, "Алгыс")
+        # сначала только фильтры, лента после «Начать поиск»
+        self.assertNotContains(self.client.get("/match/"), "Алгыс")
+        self.assertContains(self.client.get("/match/?need=Математика"), "Алгыс")
 
-        self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00", "exchange": "on"})
+        # обмен предметом, который ему не нужен, не пройдёт: будет просто одно занятие
+        self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00", "exchange": "on", "back_subject": "Физика"})
+        self.assertEqual(Meeting.objects.get().lessons.count(), 1)
+        Meeting.objects.all().delete()
+
+        self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00", "exchange": "on", "back_subject": "Биология"})
         meeting = Meeting.objects.get()
         self.assertEqual(meeting.lessons.count(), 2)
 
@@ -146,3 +152,25 @@ class AccountTest(TestCase):
     def test_demo_login(self):
         self.client.post("/demo/6/")
         self.assertContains(self.client.get("/profile/"), Student.objects.get(id=6).name)
+
+
+class LeadersTest(TestCase):
+    def test_period_filter_and_no_admins(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from lessons.models import Points
+
+        me = Student.objects.create(user=User.objects.create_user("me", password="pass12345"), name="Я", grade=10, school="1")
+        old = Student.objects.create(name="Старичок", grade=10, school="1")
+        p = Points.objects.create(student=old, amount=500, reason="давно")
+        Points.objects.filter(pk=p.pk).update(created=timezone.now() - timedelta(days=20))
+        Points.objects.create(student=me, amount=5, reason="сейчас")
+        boss = Student.objects.create(user=User.objects.create_user("boss", is_staff=True), name="Босс", grade=11, school="1")
+        Points.objects.create(student=boss, amount=10**9, reason="Админ")
+
+        self.client.login(username="me", password="pass12345")
+        self.assertEqual(self.client.get("/?period=month").context["my_place"], 2)
+        self.assertEqual(self.client.get("/?period=week").context["my_place"], 1)
+        self.assertNotContains(self.client.get("/"), "Босс")

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "matching",
     "lessons",
     "pets",
+    "friends",
 ]
 
 MIDDLEWARE = [

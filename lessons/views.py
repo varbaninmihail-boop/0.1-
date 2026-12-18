@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from friends.models import Friendship
 from matching.models import SUBJECTS, Student
 from pets.services import care, get_pet, mood
 
@@ -58,12 +59,24 @@ def leaders(request):
     if days:
         in_period = Q(points__created__gte=timezone.now() - timedelta(days=days))
 
+    # админы с бесконечными очками в общий рейтинг не попадают, иначе всегда первые
+    students = students.exclude(user__is_staff=True)
     everyone = list(students.annotate(total=Coalesce(Sum("points__amount", filter=in_period), 0)).order_by("-total", "name"))
+    for s in everyone[:3]:
+        s.p = get_pet(s)  # на пьедестале стоят грушарики
+    best = everyone[0].total if everyone and everyone[0].total else 1
+    for s in everyone[:50]:
+        s.bar = round(s.total * 100 / best)
+
     # своё место показываем внизу, даже если ты не в топе
     my_place = next((i for i, s in enumerate(everyone, 1) if s.id == me.id), None)
+    my_total = everyone[my_place - 1].total if my_place else 0
+    # сколько не хватает, чтобы обогнать того, кто выше
+    gap = everyone[my_place - 2].total - my_total + 1 if my_place and my_place > 1 else 0
 
     return render(request, "lessons/leaders.html", {
-        "me": me, "top": everyone[:50], "my_place": my_place, "my_total": everyone[my_place - 1].total if my_place else 0, "where": where, "period": period, "tab": "leaders",
+        "me": me, "podium": everyone[:3], "top": everyone[3:50], "my_place": my_place, "my_total": my_total, "gap": gap,
+        "where": where, "period": period, "tab": "leaders",
         "wheres": [("country", "Страна"), ("city", "Город"), ("school", "Школа")],
         "periods": [("year", "Год"), ("month", "Месяц"), ("week", "Неделя")],
     })
@@ -101,7 +114,9 @@ def matches(request):
 
     return render(request, "lessons/matches.html", {
         "me": me, "pairs": pairs, "subjects": SUBJECTS, "need": need, "can": can, "fmt": fmt, "topic": topic,
-        "searched": bool(request.GET), "tab": "match",
+        # сначала только фильтры, лента появляется после «Начать поиск». edit=1 - вернуться к фильтрам
+        "searched": bool(request.GET) and "edit" not in request.GET,
+        "query": request.GET.urlencode(), "tab": "match",
     })
 
 
@@ -109,7 +124,8 @@ def matches(request):
 def request_create(request, student_id):
     me = current_student(request)
     other = get_object_or_404(Student.objects.prefetch_related("skills"), pk=student_id)
-    pair = services.score_pair(me, other)
+    # предметы берём из поиска (что отметил в «Ищу помощь» и «Могу помочь»), иначе из профиля
+    pair = services.score_pair(me, other, request.GET.getlist("need") or None, request.GET.getlist("can") or None)
     if not pair:
         messages.error(request, "С этим человеком пара не складывается: проверь предметы в профиле")
         return redirect("lessons:matches")
@@ -127,7 +143,9 @@ def request_create(request, student_id):
         if subject not in pair["useful"] or fmt not in formats or not when:
             messages.error(request, "Заполни все поля")
         else:
-            exchange = bool(pair["mutual"]) and request.POST.get("exchange") == "on"
+            # обмен только тем, что ты можешь и что ему нужно
+            back_subject = request.POST.get("back_subject")
+            exchange = request.POST.get("exchange") == "on" and back_subject in pair["mutual"]
             if fmt == "очно":
                 place = place if place in PLACES else PLACES[0]
             else:
@@ -138,7 +156,7 @@ def request_create(request, student_id):
             )
             Lesson.objects.create(meeting=meeting, teacher=other, student=me, subject=subject)
             if exchange:
-                Lesson.objects.create(meeting=meeting, teacher=me, student=other, subject=pair["mutual"][0])
+                Lesson.objects.create(meeting=meeting, teacher=me, student=other, subject=back_subject)
 
             services.add_points(me, 5, "Заявка на занятие")
             messages.success(request, "Заявка отправлена!")
@@ -312,8 +330,11 @@ def person(request, pk):
     if other == me:
         return redirect("lessons:profile")
     pet = get_pet(other)
+    f = Friendship.objects.filter(Q(from_student=me, to_student=other) | Q(from_student=other, to_student=me)).first()
+    friend = "" if not f else "friend" if f.accepted else "sent" if f.from_student == me else "got"
     return render(request, "lessons/person.html", {
         "other": other,
+        "friend": friend,
         "pet": pet,
         "mood": mood(pet),
         "points": services.get_points(other),

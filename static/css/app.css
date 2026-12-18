@@ -493,3 +493,109 @@ h2.section { margin: 16px 4px 8px; font-size: 18px; font-weight: 500; color: #66
 /* кнопка «вдавливается», как настоящая */
 .big-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #4FA62A; }
 .big-btn.ghost:active { box-shadow: 0 0 0 2px #E3E6EA; }
+
+/* --- друзья, личка, звонки --- */
+.page > .seg { margin-bottom: 12px; }
+.page > .seg a { flex: 1; text-align: center; background: #fff; color: var(--dark); }
+.page > .seg a.on { background: var(--lime); }
+.card.person { margin-bottom: 10px; }
+.person .round { width: 44px; height: 44px; font-size: 20px; background: var(--lime); text-decoration: none; flex-shrink: 0; }
+.search-form .btn.wide { margin-top: 8px; }
+.bottom-nav a { position: relative; }
+.bottom-nav .dot { position: absolute; top: 10px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
+
+.ring {
+  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top));
+  width: min(440px, calc(100% - 20px)); display: flex; gap: 8px; align-items: center;
+  padding: 10px 12px; border-radius: 20px; background: var(--dark); color: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .3); animation: ring-shake 2s infinite;
+}
+.ring span { flex: 1; }
+.ring[hidden] { display: none; }
+@keyframes ring-shake { 0%, 25%, 100% { transform: translateX(-50%); } 5%, 15% { transform: translateX(-50%) rotate(-1.5deg); } 10%, 20% { transform: translateX(-50%) rotate(1.5deg); } }
+
+.call {
+  position: fixed; inset: 0; z-index: 20; background: var(--dark); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: calc(60px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+}
+.call video { display: none; }
+.call.with-video #remote, .call.remote-video #remote { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.call.with-video #local { display: block; position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); width: 100px; border-radius: 14px; z-index: 2; }
+.call.with-video .call-who .ava, .call.with-video .call-who h2,
+.call.remote-video .call-who .ava, .call.remote-video .call-who h2 { display: none; }
+.call.remote-video #remote { object-fit: contain; background: #000; }
+.call-btns .round.on { background: var(--lime); }
+.call-who { position: relative; z-index: 1; text-align: center; }
+.call-who h2 { margin: 14px 0 4px; }
+.call.voice .call-who .ava { animation: talk 1.6s ease-in-out infinite; }
+@keyframes talk { 50% { box-shadow: 0 0 0 16px rgba(116, 209, 59, .25); } }
+.call-btns { position: relative; z-index: 1; display: flex; gap: 22px; }
+.call-btns .round { width: 64px; height: 64px; background: rgba(255, 255, 255, .18); color: #fff; }
+.call-btns .round.green { background: var(--lime); animation: talk 1.2s infinite; }
+.call-btns .round.red { background: var(--red); }
+.call-btns .round.off { background: #fff; opacity: .6; }
+.call-btns .round[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ring, .call .ava, .call-btns .round { animation: none !important; } }
+
+/* --- мессенджер: список диалогов --- */
+.row-head { display: flex; align-items: center; justify-content: space-between; }
+.dialogs { padding: 4px 0; }
+.dialog { display: flex; gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; color: inherit; }
+.dialog + .dialog { border-top: 1px solid #eef0f3; }
+.dialog .info { flex: 1; min-width: 0; }
+.dialog .info .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dialog-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ava.group { background: var(--lime); font-size: 22px; }
+.msg b { display: block; font-size: 12px; color: var(--green); }
+
+/* --- группа: грушарики стоят вместе и дружат ---
+   чётные наклоняются вправо, нечётные влево - получается, что соседи обнимаются.
+   время сдвинуто по номеру, чтобы все не прыгали хором */
+.buddies {
+  position: relative; display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap;
+  padding: 26px 10px 10px; margin: 8px 0 12px; border-radius: 22px; min-height: 150px;
+  background: linear-gradient(#e9f7df, #fff 70%); overflow: hidden;
+}
+.buddy { display: flex; flex-direction: column; align-items: center; margin: 0 -4px; text-decoration: none; color: var(--dark); font-size: 12px; }
+.buddy span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buddy .pet-3d { transform-origin: 50% 100%; animation: hug 3.2s calc(var(--i) * -.8s) ease-in-out infinite; }
+.buddy:nth-child(even) .pet-3d { animation-name: hug-back; }
+.buddy:nth-child(3n) .pet-3d { animation-name: hop; animation-duration: 2.4s; }
+@keyframes hug { 0%, 60%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(9deg) translateX(6px) scaleY(.96); } }
+@keyframes hug-back { 0%, 60%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(-9deg) translateX(-6px) scaleY(.96); } }
+@keyframes hop { 0%, 50%, 100% { transform: translateY(0); } 20% { transform: translateY(-18px) scaleY(1.04); } 35% { transform: translateY(0) scaleY(.92); } }
+.buddies .heart, .buddies .wave { position: absolute; left: var(--x); bottom: 60px; font-style: normal; font-size: 20px; opacity: 0; pointer-events: none; }
+.buddies .heart { animation: float-up 3.2s ease-out infinite; }
+.buddies .heart + .heart { animation-delay: 1.6s; }
+.buddies .wave { top: 8px; bottom: auto; animation: wave 2.6s ease-in-out infinite; }
+@keyframes float-up { 10% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px) scale(1.4); } }
+@keyframes wave { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } 25%, 45% { transform: rotate(20deg); } 35%, 55% { transform: rotate(-15deg); } }
+@media (prefers-reduced-motion: reduce) { .buddy .pet-3d, .buddies .heart, .buddies .wave { animation: none !important; } .buddies .heart, .buddies .wave { opacity: 1; } }
+
+/* --- рейтинг: пьедестал и полоски --- */
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin-top: 14px; }
+.step { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #fff; text-align: center; animation: rise .6s var(--ease) backwards; }
+.step b { font-size: 14px; margin-top: 2px; }
+.step span { font-size: 13px; opacity: .85; }
+.step i {
+  align-self: stretch; margin-top: 6px; border-radius: 14px 14px 0 0;
+  font: 900 34px/1 Georgia, serif; font-style: normal; color: var(--dark); padding-top: 10px;
+}
+.step-1 { order: 2; animation-delay: .25s; }
+.step-2 { order: 1; animation-delay: .1s; }
+.step-3 { order: 3; animation-delay: .4s; }
+.step-1 i { height: 90px; background: #E6E21E; }
+.step-2 i { height: 66px; background: #A8DAD2; }
+.step-3 i { height: 50px; background: #E3AA52; }
+.step-1 .pet-3d { width: 92px; height: 106px; }
+.step-1::before { content: "👑"; font-size: 22px; animation: crown 2.4s ease-in-out infinite; }
+@keyframes crown { 50% { transform: rotate(12deg) translateY(-3px); } }
+.step.me b { color: var(--lime); }
+.hero:has(.podium) { padding-bottom: 0; }
+a.rank-row { text-decoration: none; color: inherit; }
+.rank-card { padding-bottom: 10px; }
+.rank-card .ava { width: 58px; height: 58px; font-size: 24px; }
+.rank-card .total { font-size: 20px; font-weight: 800; color: var(--dark); }
+.rank-card .progress { height: 6px; margin: 0; background: #eef0f3; }
+.feed-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
