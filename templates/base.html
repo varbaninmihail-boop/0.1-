@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Грушхаб{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0F4C3A">
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <!-- заставку показываем один раз за запуск, а не на каждой странице -->
+  <script>if (!sessionStorage.getItem('splash')) document.documentElement.classList.add('splash-on')</script>
+</head>
+<body>
+
+{% include '_splash.html' %}
+
+<main class="page">
+  {% if messages %}
+    <div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+{% if tab %}
+<nav class="bottom-nav">
+  <a href="{% url 'lessons:leaders' %}" class="{% if tab == 'leaders' %}active{% endif %}" aria-label="Рейтинг">
+    <svg viewBox="0 0 24 24"><path d="M6 20v-7M12 20V5M18 20v-10"/></svg>
+  </a>
+  <a href="{% url 'lessons:matches' %}" class="{% if tab == 'match' %}active{% endif %}" aria-label="Найти пару">
+    <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+  </a>
+  <a href="{% url 'lessons:chats' %}" class="{% if tab == 'chats' %}active{% endif %}" aria-label="Встречи и чаты">
+    <svg viewBox="0 0 24 24"><path class="fill" d="M4 5h16v11H9l-5 4z"/><path class="cut" d="M8 9h8M8 12h5"/></svg>
+  </a>
+  <a href="{% url 'lessons:profile' %}" class="{% if tab == 'profile' %}active{% endif %}" aria-label="Профиль">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+  </a>
+</nav>
+{% endif %}
+
+<script src="{% static 'js/splash.js' %}"></script>
+<script src="{% static 'js/motion.js' %}"></script>
+<script type="module" src="{% static 'js/pet3d.js' %}"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
+</script>
+</body>
+</html>

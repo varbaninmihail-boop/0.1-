@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load pets %}
+{% block content %}
+<a class="back" href="{% url 'lessons:profile' %}">← Профиль</a>
+
+<div class="card pet-stage center">
+  {% pet_view pet "big" live=True %}
+  <form method="post" class="pet-name">
+    {% csrf_token %}<input type="hidden" name="action" value="name">
+    <input type="text" name="name" value="{{ pet.name }}" maxlength="30" aria-label="Имя грушарика">
+    <button class="btn gray" aria-label="Сохранить имя">✓</button>
+  </form>
+  <p class="muted">{{ mood.text }}</p>
+  {% if mood.key == "dead" %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="revive">
+      <button class="btn">Полить и оживить</button>
+    </form>
+    <p class="muted">Это бесплатно, вещи останутся. Но дальше без помощи никак!</p>
+  {% endif %}
+  <span class="seeds">🌱 {{ pet.seeds }} семечек</span>
+</div>
+
+<div class="switch steps">
+  {% for key, title, items in steps %}<a href="?step={{ key }}" class="{% if key == step %}on{% endif %}">{{ title }}</a>{% endfor %}
+</div>
+
+{% if step == "bg" %}
+<div class="card">
+  <p>Поставь за грушариком любую картинку или гифку, её увидят все, кто зайдёт к тебе в профиль.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}<input type="hidden" name="action" value="bg">
+    <input type="file" name="background" accept="image/jpeg,image/png,image/gif,image/webp" required>
+    <p class="muted">JPG, PNG, GIF или WEBP, до 5 МБ. Без людей на фото и без чужих данных, пожалуйста.</p>
+    <button class="btn wide">Поставить фон</button>
+  </form>
+  {% if pet.background %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="bg_clear">
+      <button class="btn gray wide">Убрать фон</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if step == "emotion" %}<p class="muted center">Когда грушарик грустит или засох, лицо у него грустное. Утром он зевает, а ночью спит.</p>{% endif %}
+
+<div class="pet-grid">
+  {% for o in options %}
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="pick"><input type="hidden" name="key" value="{{ o.key }}">
+      <button class="pet-option {% if o.on %}on{% endif %}">
+        {% pet_view pet "small" o.key %}
+        <b>{{ o.title }}</b>
+        {% if o.on %}<span class="muted">надето</span>{% elif o.has %}<span class="muted">есть</span>{% else %}<span class="price">🌱 {{ o.price }}</span>{% endif %}
+      </button>
+    </form>
+  {% endfor %}
+</div>
+
+<div class="tip">
+  Семечки дают за помощь: <b>+10</b> за каждое занятие, где ты объяснял, <b>+3</b> за занятие, где учился, <b>+2</b> за отзыв.
+  Если неделю никому не помогать, грушарик засохнет.
+</div>
+{% endblock %}

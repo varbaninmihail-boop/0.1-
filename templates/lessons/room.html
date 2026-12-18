@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'lessons:chat' meeting.id %}">← к чату</a>
+<h1>Комната</h1>
+<p class="muted">{{ people.0.name }} и {{ people.1.name }} · {% for l in meeting.lessons.all %}{{ l.subject }}{% if not forloop.last %} и {% endif %}{% endfor %}</p>
+
+<div class="card timer">
+  <div class="time" id="time">25:00</div>
+  <div class="row">
+    <button class="btn gray" data-min="15">15 мин</button>
+    <button class="btn gray" data-min="25">25 мин</button>
+    <button class="btn gray" data-min="45">45 мин</button>
+  </div>
+  <button class="btn" id="start">Старт</button>
+</div>
+
+<h2>Общие заметки</h2>
+<textarea id="notes" placeholder="Формулы, ссылки, что разобрали...">{{ meeting.notes }}</textarea>
+<p class="muted" id="saved">&nbsp;</p>
+
+<h2>Задачи друг другу</h2>
+{% for t in tasks %}
+  <form method="post" class="card check">
+    {% csrf_token %}
+    <input type="hidden" name="what" value="toggle">
+    <input type="hidden" name="task" value="{{ t.id }}">
+    <input type="checkbox" {% if t.done %}checked{% endif %} onchange="this.form.submit()">
+    <span>{% if t.done %}<s>{{ t.text }}</s>{% else %}{{ t.text }}{% endif %}<br>
+      <small class="muted">для: {% if t.for_student == me %}меня{% else %}{{ t.for_student.name }}{% endif %}</small></span>
+  </form>
+{% endfor %}
+
+<form method="post" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="what" value="task">
+  <input type="text" name="text" placeholder="Например: решить №5 из варианта" required maxlength="300">
+  <div class="row">
+    <select name="for_student">
+      {% for p in people %}<option value="{{ p.id }}">для: {% if p == me %}меня{% else %}{{ p.name }}{% endif %}</option>{% endfor %}
+    </select>
+    <button class="btn">Добавить</button>
+  </div>
+</form>
+
+<script>
+  // --- таймер: храним время окончания, тогда он не сбивается после перезагрузки ---
+  const key = 'room_timer_{{ meeting.id }}'
+  let timer = JSON.parse(localStorage.getItem(key)) || { left: 25 * 60, end: null }
+  const timeEl = document.getElementById('time')
+  const startBtn = document.getElementById('start')
+
+  function secondsLeft() {
+    if (!timer.end) return timer.left
+    return Math.max(0, Math.round((timer.end - Date.now()) / 1000))
+  }
+
+  function draw() {
+    const left = secondsLeft()
+    timeEl.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0')
+    startBtn.textContent = timer.end ? 'Пауза' : 'Старт'
+    if (timer.end && left === 0) {
+      timer = { left: 0, end: null }
+      localStorage.setItem(key, JSON.stringify(timer))
+      alert('Время вышло! Сделайте перерыв 🙂')
+      draw()
+    }
+  }
+
+  startBtn.onclick = () => {
+    if (timer.end) timer = { left: secondsLeft(), end: null }
+    else if (timer.left > 0) timer.end = Date.now() + timer.left * 1000
+    localStorage.setItem(key, JSON.stringify(timer))
+    draw()
+  }
+
+  document.querySelectorAll('[data-min]').forEach(btn => {
+    btn.onclick = () => {
+      timer = { left: btn.dataset.min * 60, end: null }
+      localStorage.setItem(key, JSON.stringify(timer))
+      draw()
+    }
+  })
+
+  setInterval(draw, 1000)
+  draw()
+
+  // --- заметки сохраняем на сервер, но не на каждую букву, а через секунду после паузы ---
+  const notes = document.getElementById('notes')
+  const saved = document.getElementById('saved')
+  let saveTimeout = null
+  notes.addEventListener('input', () => {
+    saved.textContent = '...'
+    clearTimeout(saveTimeout)
+    saveTimeout = setTimeout(() => {
+      const data = new FormData()
+      data.append('what', 'notes')
+      data.append('notes', notes.value)
+      data.append('csrfmiddlewaretoken', '{{ csrf_token }}')
+      fetch('', { method: 'POST', body: data })
+        .then(r => (saved.textContent = r.ok ? 'Сохранено' : 'Не сохранилось'))
+        .catch(() => (saved.textContent = 'Нет интернета, не сохранилось'))
+    }, 1000)
+  })
+</script>
+{% endblock %}

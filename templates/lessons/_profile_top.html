@@ -1,0 +1,29 @@
+{% load pets %}
+<div class="profile-top">
+  {% if not own %}{% include "_back.html" %}{% endif %}
+  <div class="ava-wrap pop">
+    {% include "_avatar.html" with size="big" %}
+    {% if own %}<a class="ava-edit" href="{% url 'profile_edit' %}" aria-label="Редактировать профиль">{% include "_icon_pen.html" %}</a>{% endif %}
+  </div>
+  <h1>{{ s.name }}</h1>
+  <div class="sub">{{ s.grade }} класс · {{ s.school }} · {{ s.city }}</div>
+
+  <div class="stat-grid">
+    <div class="stat pet-stat reveal">
+      <span>{{ pet.name }}</span>
+      {% if own %}{% pet_view pet "mid" %}{% else %}{% pet_view pet "mid" live=True %}{% endif %}
+      <b>🌱 {{ pet.seeds }}</b>
+      <small class="muted">{{ mood.text }}</small>
+      {% if own %}<a class="ava-edit corner" href="{% url 'pets:edit' %}" aria-label="Одеть грушарика">{% include "_icon_pen.html" %}</a>{% endif %}
+    </div>
+    <div class="stat reveal">
+      <span>Рейтинг:</span>
+      <b>{{ points }} <svg class="ico star" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.4-3.1-1.8-3.1 1.8.7-3.4L7 10.6l3.5-.4z" fill="currentColor"/></svg></b>
+    </div>
+    <div class="stat reveal">
+      <span>Активность:</span>
+      <b>{{ activity }}</b>
+      <small class="muted">занятий прошло</small>
+    </div>
+  </div>
+</div>

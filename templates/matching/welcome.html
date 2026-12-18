@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}ГрушХаб: учимся вместе{% endblock %}
+{% block content %}
+<div class="welcome">
+  <div class="welcome-top">
+    <div class="welcome-logo"><img src="{% static 'img/logo.svg' %}" alt=""></div>
+    <h1 class="brand"><span>Груш</span>Хаб</h1>
+    <p class="slogan"><span>Учимся</span> вместе</p>
+  </div>
+  <div class="welcome-btns">
+    <a class="big-btn" href="{% url 'register' %}">Начать</a>
+    <a class="big-btn ghost" href="{% url 'login' %}">У меня уже есть аккаунт</a>
+  </div>
+</div>
+{% endblock %}

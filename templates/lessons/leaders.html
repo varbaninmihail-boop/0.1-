@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero dark">
+  <h1>Общий рейтинг</h1>
+  <div class="seg">
+    {% for key, title in wheres %}<a href="?where={{ key }}&period={{ period }}" class="{% if key == where %}on{% endif %}">{{ title }}</a>{% endfor %}
+  </div>
+  <div class="seg">
+    {% for key, title in periods %}<a href="?where={{ where }}&period={{ key }}" class="{% if key == period %}on{% endif %}">{{ title }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="rating">
+{% for s in top %}
+  <div class="rank-row reveal{% if s.id == me.id %} me{% endif %}">
+    <span class="rank place-{{ forloop.counter }}">{{ forloop.counter }}</span>
+    <div class="rank-card">
+      {% include "_avatar.html" %}
+      <div class="info">
+        <b>{{ s.name }}{% if s.id == me.id %} (ты){% endif %}</b>
+        <span class="muted">г. {{ s.city }} · {{ s.total }} очк.</span>
+      </div>
+      <a class="pill" href="{% url 'lessons:person' s.id %}">{% include "_icon_search.html" %} Подробнее</a>
+    </div>
+  </div>
+{% empty %}
+  <p class="muted center">Пока никого. Стань первым!</p>
+{% endfor %}
+</div>
+
+{% if my_place %}
+<div class="rank-row mine-bar">
+  <span class="rank">{{ my_place }}</span>
+  <div class="rank-card">
+    {% include "_avatar.html" with s=me %}
+    <div class="info"><b>Вы</b><span class="muted">г. {{ me.city }} · {{ my_total }} очк.</span></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

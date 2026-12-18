@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="{% url 'login' %}">← назад</a>
+<h1>Регистрация</h1>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <label>Логин</label>{{ user_form.username }}{{ user_form.username.errors }}
+  <label>Пароль</label>{{ user_form.password1 }}{{ user_form.password1.errors }}
+  <label>Пароль ещё раз</label>{{ user_form.password2 }}{{ user_form.password2.errors }}
+  {% include "matching/_profile_fields.html" %}
+  <p class="muted">Телефон и адрес не спрашиваем: общайтесь в чатах внутри приложения.</p>
+  <button class="btn wide">Готово</button>
+</form>
+{% endblock %}

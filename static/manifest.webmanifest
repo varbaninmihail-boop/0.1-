@@ -1,0 +1,15 @@
+{
+  "name": "Грушхаб — найди пару для учёбы",
+  "short_name": "Грушхаб",
+  "description": "Школьники помогают друг другу с учёбой",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#21A038",
+  "icons": [
+    { "src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
