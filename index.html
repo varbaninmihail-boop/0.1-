@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#3b5bdb" />
+    <meta name="description" content="Найди напарника для учёбы в своём городе" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Навигатор</title>
+  </head>
+  <body>
+    <header class="top">
+      <a href="#/match" class="logo">Навигатор</a>
+      <a href="#/profile" id="me" class="me"></a>
+    </header>
+
+    <main id="app"></main>
+
+    <nav class="bottom" id="nav">
+      <a href="#/match" data-page="match">Подбор</a>
+      <a href="#/meetings" data-page="meetings">Встречи</a>
+      <a href="#/profile" data-page="profile">Профиль</a>
+    </nav>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
