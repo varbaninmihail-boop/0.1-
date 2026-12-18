@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+db.sqlite3
+media/
+staticfiles/
+.venv/
+venv/
+.env
+.DS_Store
+android/build/
+android/grushhub.apk
+android/grushhub.keystore

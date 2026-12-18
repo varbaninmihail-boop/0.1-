@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "lessons/_profile_top.html" with s=me own=True %}
+
+<div class="card reveal">
+  <div class="row" style="justify-content:space-between">
+    <h3>Уровень {{ level.number }}: {{ level.name }}</h3>
+    <span class="score">{% if points >= 1000000 %}∞{% else %}{{ points }}{% endif %}</span>
+  </div>
+  <div class="progress"><div style="width: {{ level.progress }}%"></div></div>
+  {% if points < 1000000 %}<p class="muted">До следующего уровня {{ level.left }} очков</p>{% endif %}
+</div>
+
+<div class="card reveal">
+  <p class="muted">Могу помочь</p>
+  <div>{% for s in me.can_help %}<span class="badge lime">{{ s.subject }}</span>{% empty %}<span class="muted">пока ничего</span>{% endfor %}</div>
+  <p class="muted">Нужна помощь</p>
+  <div>{% for s in me.need_help %}<span class="badge">{{ s.subject }}</span>{% empty %}<span class="muted">пока ничего</span>{% endfor %}</div>
+</div>
+
+<h2 class="section">Отзывы обо мне</h2>
+<div class="card reveal">
+  {% if reviews %}
+    <p><b>{{ stars }}★</b> · {{ reviews|length }} отз.</p>
+    <div>{% for tag, n in tags %}<span class="badge lime">{{ tag }} ×{{ n }}</span>{% endfor %}</div>
+    {% for r in reviews %}{% if r.text %}<p>«{{ r.text }}» <span class="muted">— {{ r.author.name }}</span></p>{% endif %}{% endfor %}
+  {% else %}
+    <p class="muted">Отзывов пока нет. Они появятся после первых занятий.</p>
+  {% endif %}
+</div>
+
+<h2 class="section">Откуда очки</h2>
+<div class="card reveal">
+  {% for p in log %}
+    <p>+{{ p.amount }} · {{ p.reason }}</p>
+  {% empty %}
+    <p class="muted">Очки дают за заявки, встречи и отзывы. Начни с поиска пары!</p>
+  {% endfor %}
+</div>
+
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn gray wide">Выйти</button></form>
+<div class="card reveal lite-card">
+  <span>🐢 Облегчённый режим <small class="muted">для слабых телефонов: меньше анимаций и проще 3D</small></span>
+  <button type="button" class="btn gray" id="lite-btn"></button>
+</div>
+<script>
+  // включается сам, если телефон не тянет, но можно и руками
+  const liteBtn = document.getElementById('lite-btn')
+  liteBtn.textContent = window.LITE ? 'Выключить' : 'Включить'
+  liteBtn.onclick = () => { localStorage.setItem('lite', window.LITE ? '0' : '1'); location.reload() }
+</script>
+{% endblock %}

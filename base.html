@@ -1,0 +1,134 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Грушхаб{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0F4C3A">
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <!-- заставку показываем один раз за запуск, а не на каждой странице -->
+  <script>if (!sessionStorage.getItem('splash')) document.documentElement.classList.add('splash-on')</script>
+  <script>
+    // Облегчённый режим для слабых телефонов: без плавных переходов, теней с размытием и тяжёлого меха.
+    // Решаем один раз: совсем слабое железо сразу, остальное по тому, сколько кадров в секунду тянет
+    // телефон (замер ниже). Выбор хранится в localStorage, в профиле его можно переключить руками
+    window.LITE = localStorage.getItem('lite') === '1' || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2
+    if (LITE) document.documentElement.classList.add('lite')
+    if (localStorage.getItem('lite') === null) addEventListener('load', () => setTimeout(() => {
+      const times = []
+      let prev = performance.now()
+      requestAnimationFrame(function frame(now) {
+        times.push(now - prev)
+        prev = now
+        if (times.length < 90) return requestAnimationFrame(frame)
+        times.sort((a, b) => a - b)
+        // медиана больше 25 мс = меньше 40 кадров в секунду, телефону тяжело
+        localStorage.setItem('lite', times[45] > 25 ? '1' : '0')
+      })
+    }, 1500))
+    // плавная смена страниц на слабом телефоне тормозит, там её пропускаем
+    addEventListener('pagereveal', e => LITE && e.viewTransition && e.viewTransition.skipTransition())
+  </script>
+</head>
+<body>
+
+{% include '_splash.html' %}
+
+<main class="page"{% block live %}{% endblock %}>
+  {% if messages %}
+    <div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+{% if tab %}
+<nav class="bottom-nav">
+  <a href="{% url 'lessons:leaders' %}" class="{% if tab == 'leaders' %}active{% endif %}" aria-label="Рейтинг">
+    <svg viewBox="0 0 24 24"><path d="M6 20v-7M12 20V5M18 20v-10"/></svg>
+  </a>
+  <a href="{% url 'lessons:matches' %}" class="{% if tab == 'match' %}active{% endif %}" aria-label="Найти пару">
+    <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+  </a>
+  <a href="{% url 'lessons:chats' %}" class="{% if tab == 'chats' and request.resolver_match.app_name != 'friends' %}active{% endif %}" aria-label="Встречи">
+    <i class="dot" id="dot-meet" hidden></i>
+    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
+  </a>
+  <a href="{% url 'friends:list' %}" class="{% if tab == 'friends' or request.resolver_match.app_name == 'friends' %}active{% endif %}" aria-label="Друзья и группы">
+    <i class="dot" id="dot" hidden></i>
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.2 2.7-5 6-5s6 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.8 0 5 1.5 5 4.3"/></svg>
+  </a>
+  <a href="{% url 'lessons:profile' %}" class="{% if tab == 'profile' %}active{% endif %}" aria-label="Профиль">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+  </a>
+</nav>
+{% endif %}
+
+{% if user.is_authenticated and tab %}
+<!-- входящий звонок: появляется на любой странице -->
+<div class="ring" id="ring" hidden>
+  <span>📞 <b id="ring-name"></b></span>
+  <a class="btn" id="ring-pick" href="#">Ответить</a>
+  <button class="btn danger" id="ring-no" type="button">✕</button>
+</div>
+<script>
+  // раз в 4 секунды спрашиваем сервер: новые сообщения, заявки в друзья, звонок
+  (() => {
+    const ring = document.getElementById('ring')
+    let stamp = null  // что было в прошлый раз
+    let skipGroup = 0
+    let skip = 0  // звонок, который уже отклонили, второй раз не показываем
+    function ping() {
+      fetch('{% url "friends:ping" %}').then(r => r.json()).then(d => {
+        document.getElementById('dot').hidden = !(d.unread + d.requests)
+        document.getElementById('dot-meet').hidden = !d.meetings
+        // списки чатов, друзей и встреч сами себя не обновляют: если что-то пришло - перезагружаем
+        const typing = document.activeElement && document.activeElement.matches('input, textarea, select')
+        if (stamp && d.stamp !== stamp && document.querySelector('[data-live]') && !typing) location.reload()
+        stamp = d.stamp
+        const g = d.group_call
+        if (d.call && d.call.id !== skip) {
+          document.getElementById('ring-name').textContent = d.call.name + ' звонит'
+          document.getElementById('ring-pick').href = '/call/' + d.call.id + '/'
+          ring.dataset.id = d.call.id
+          ring.dataset.group = ''
+          if (ring.hidden && navigator.vibrate) navigator.vibrate([400, 200, 400])
+          ring.hidden = false
+        } else if (g && g.id !== skipGroup && !location.pathname.startsWith('/groups/' + g.id + '/call')) {
+          document.getElementById('ring-name').textContent = 'Звонок в группе «' + g.name + '»'
+          document.getElementById('ring-pick').href = '/groups/' + g.id + '/call/'
+          ring.dataset.group = g.id
+          if (ring.hidden && navigator.vibrate) navigator.vibrate([400, 200, 400])
+          ring.hidden = false
+        } else ring.hidden = true
+      }).catch(() => {})
+    }
+    document.getElementById('ring-no').onclick = () => {
+      // групповой звонок просто прячем: остальные-то продолжают говорить
+      if (ring.dataset.group) {
+        skipGroup = Number(ring.dataset.group)
+        ring.hidden = true
+        return
+      }
+      skip = Number(ring.dataset.id)
+      ring.hidden = true
+      fetch('/call/' + skip + '/end/', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } })
+    }
+    ping()
+    setInterval(ping, 4000)
+    // вернулись кнопкой «назад» - браузер мог показать старую копию страницы
+    addEventListener('pageshow', e => e.persisted && document.querySelector('[data-live]') && location.reload())
+  })()
+</script>
+{% endif %}
+
+<script src="{% static 'js/splash.js' %}"></script>
+<script src="{% static 'js/motion.js' %}"></script>
+<script type="module" src="{% static 'js/pet3d.js' %}"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
+</script>
+</body>
+</html>

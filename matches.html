@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load pets %}
+{% block content %}
+{% if not searched %}
+<form method="get" class="hero dark search-form">
+  <h3>Формат встречи:</h3>
+  <div class="tags">
+    <label><input type="checkbox" name="fmt" value="очно" {% if "очно" in fmt %}checked{% endif %}><span>Очно</span></label>
+    <label><input type="checkbox" name="fmt" value="онлайн" {% if "онлайн" in fmt %}checked{% endif %}><span>Онлайн</span></label>
+  </div>
+
+  <h3>Ищу помощь в:</h3>
+  <div class="tags">
+    {% for s in subjects %}<label><input type="checkbox" name="need" value="{{ s }}" {% if s in need %}checked{% endif %}><span>{{ s }}</span></label>{% endfor %}
+  </div>
+
+  <h3>Конкретная тема:</h3>
+  <input type="text" name="topic" value="{{ topic }}" maxlength="100" placeholder="Непонятная тема...">
+
+  <h3>Могу помочь с:</h3>
+  <div class="tags">
+    {% for s in subjects %}<label><input type="checkbox" name="can" value="{{ s }}" {% if s in can %}checked{% endif %}><span>{{ s }}</span></label>{% endfor %}
+  </div>
+
+  <button class="go-btn">{% include "_icon_search.html" %} Начать поиск</button>
+</form>
+{% else %}
+<a class="to-filters" href="?{{ query }}&edit=1">← Фильтры <small>{{ pairs|length }}</small></a>
+<div class="pull-hint" id="pull-hint">↓ Потяни вниз, чтобы вернуться к фильтрам</div>
+
+<div class="feed" id="feed" data-filters="?{{ query }}&edit=1">
+  {% for p in pairs %}
+  <article class="swipe-card snap" data-id="{{ p.student.id }}"
+           data-go="{% if p.busy %}{% url 'lessons:chat' p.busy %}{% else %}{% url 'lessons:request' p.student.id %}?{{ query }}{% endif %}">
+    <div class="swipe-pic" style="--h: {{ p.student.id }}">
+      {% pet_view p.pet "tall" %}
+      <span class="score" title="Совпадение по формуле кейса">{{ p.score }}</span>
+      {% if p.mutual %}<span class="swap">⇄ обмен</span>{% endif %}
+    </div>
+    <div class="swipe-body">
+      <h2>{{ p.student.name }}</h2>
+      <b class="school">{{ p.student.school }} · {{ p.student.grade }} класс · {{ p.student.format }}</b>
+
+      <h4>Ищет помощь в:</h4>
+      <div class="tags static">
+        {% for sk in p.student.need_help %}<span class="{% if sk.subject in p.mutual %}on{% endif %}">{{ sk.subject }}</span>{% empty %}<span class="muted">ни в чём, просто помогает</span>{% endfor %}
+      </div>
+      {% if p.topics %}
+        <div class="topic-box">{% for t in p.topics %}{% if t.topic %}{{ t.subject }}: {{ t.topic }}{% if not forloop.last %}; {% endif %}{% endif %}{% endfor %}</div>
+      {% endif %}
+
+      <h4>Может помочь с:</h4>
+      <div class="tags static">
+        {% for sk in p.student.can_help %}<span class="{% if sk.subject in p.useful %}on{% endif %}">{{ sk.subject }}</span>{% endfor %}
+      </div>
+
+      <div class="swipe-actions">
+        <button type="button" class="round no" data-act="no" aria-label="Пропустить">✕</button>
+        <a class="pill big" href="{% url 'lessons:person' p.student.id %}">{% include "_icon_search.html" %} Подробнее</a>
+        <button type="button" class="round yes" data-act="yes" aria-label="{% if p.busy %}В чат{% else %}Позвать заниматься{% endif %}">{% if p.busy %}💬{% else %}♥{% endif %}</button>
+      </div>
+    </div>
+    <span class="stamp yes">{% if p.busy %}В ЧАТ{% else %}ЗАЯВКА{% endif %}</span>
+    <span class="stamp no">ПРОПУСК</span>
+  </article>
+  {% endfor %}
+
+  <div class="feed-end snap">
+    {% if pairs %}
+      <p>Это все, кого нашли 🍐</p>
+      <button type="button" class="pill big" id="unskip" hidden>Вернуть пропущенных</button>
+    {% else %}
+      <p>Пока никого не нашли. Попробуй другие теги!</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if pairs %}
+<div class="swipe-hint" id="hint" hidden>
+  <p>↑ листай вверх, как в ленте</p>
+  <p>→ свайп вправо: позвать заниматься</p>
+  <p>← свайп влево: пропустить</p>
+  <button type="button" class="go-btn">Понятно</button>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero dark">
+  <a class="back" href="{% url 'friends:list' %}">← друзья и группы</a>
+  <h1>Новая группа</h1>
+  <p class="muted">Например, чтобы вместе разбирать домашку</p>
+</div>
+
+<form method="post" class="card">
+  {% csrf_token %}
+  <label>Название</label>
+  <input type="text" name="name" maxlength="60" required placeholder="Например: Физика 10Б">
+
+  <label>Общее занятие (можно не заполнять)</label>
+  <select name="subject">
+    <option value="">— предмет —</option>
+    {% for s in subjects %}<option>{{ s }}</option>{% endfor %}
+  </select>
+  <input type="text" name="when" maxlength="100" placeholder="Когда: Сб 12:00">
+  <input type="text" name="place" maxlength="100" placeholder="Где: школьная библиотека или онлайн">
+
+  <label>Позвать друзей</label>
+  <div class="tags">
+    {% for f in friends %}<label><input type="checkbox" name="friends" value="{{ f.id }}"><span>{{ f.name }}</span></label>
+    {% empty %}<p class="muted">Сначала добавь кого-нибудь в друзья, потом их можно будет позвать.</p>{% endfor %}
+  </div>
+
+  <button class="btn wide">Создать</button>
+</form>
+{% endblock %}

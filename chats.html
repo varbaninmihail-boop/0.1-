@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block live %} data-live{% endblock %}
+{% block content %}
+<h2 class="section">Назначенные</h2>
+{% for m in planned %}
+  {% include "lessons/_meeting_card.html" %}
+{% empty %}
+  <p class="muted">Пока пусто. Найди пару во второй вкладке, и встреча появится тут.</p>
+{% endfor %}
+
+<h2 class="section">Прошедшие</h2>
+{% for m in past %}
+  {% include "lessons/_meeting_card.html" %}
+{% empty %}
+  <p class="muted">Здесь будут занятия, которые уже прошли.</p>
+{% endfor %}
+{% endblock %}

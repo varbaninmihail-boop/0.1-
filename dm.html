@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero dark chat-hero">
+  <a class="back" href="{% url 'friends:list' %}">← друзья и группы</a>
+  <div class="person">
+    <a href="{% url 'lessons:person' friend.id %}">{% include "_avatar.html" with s=friend %}</a>
+    <div class="info"><b>{{ friend.name }}</b><span class="muted">{{ friend.grade }} класс, {{ friend.school }}</span></div>
+    <a class="round" href="{% url 'friends:call' friend.id %}" aria-label="Голосовой звонок">📞</a>
+    <a class="round" href="{% url 'friends:call' friend.id %}?video=1" aria-label="Видеозвонок">🎥</a>
+  </div>
+</div>
+
+{% include "friends/_chat.html" %}
+{% endblock %}

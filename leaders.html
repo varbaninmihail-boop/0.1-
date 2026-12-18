@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load pets %}
+{% block content %}
+<div class="hero dark">
+  <h1>Общий рейтинг</h1>
+  <div class="seg">
+    {% for key, title in wheres %}<a href="?where={{ key }}&period={{ period }}" class="{% if key == where %}on{% endif %}">{{ title }}</a>{% endfor %}
+  </div>
+  <div class="seg">
+    {% for key, title in periods %}<a href="?where={{ where }}&period={{ key }}" class="{% if key == period %}on{% endif %}">{{ title }}</a>{% endfor %}
+  </div>
+
+  {% if podium %}
+  <!-- пьедестал: второй слева, первый в центре, третий справа -->
+  <div class="podium">
+    {% for s in podium %}
+      <a class="step step-{{ forloop.counter }}{% if s.id == me.id %} me{% endif %}" href="{% url 'lessons:person' s.id %}">
+        {% pet_view s.p "small" %}
+        <b>{{ s.name|truncatechars:14 }}</b>
+        <span>{{ s.total }} очк.</span>
+        <i>{{ forloop.counter }}</i>
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="rating">
+{% for s in top %}
+  <a class="rank-row reveal{% if s.id == me.id %} me{% endif %}" href="{% url 'lessons:person' s.id %}">
+    <span class="rank">{{ forloop.counter|add:3 }}</span>
+    <div class="rank-card">
+      {% include "_avatar.html" %}
+      <div class="info">
+        <b>{{ s.name }}{% if s.id == me.id %} (ты){% endif %}</b>
+        <span class="muted">{{ s.school }} · г. {{ s.city }}</span>
+        <div class="progress"><div style="width: {{ s.bar }}%"></div></div>
+      </div>
+      <b class="total">{{ s.total }}</b>
+    </div>
+  </a>
+{% empty %}
+  {% if not podium %}<p class="muted center">Пока никого. Стань первым!</p>{% endif %}
+{% endfor %}
+</div>
+
+{% if my_place %}
+<div class="rank-row mine-bar">
+  <span class="rank">{{ my_place }}</span>
+  <div class="rank-card">
+    {% include "_avatar.html" with s=me %}
+    <div class="info">
+      <b>Вы · {{ my_total }} очк.</b>
+      <span class="muted">{% if my_place == 1 %}Ты первый, так держать! 🏆{% else %}До {{ my_place|add:-1 }} места: {{ gap }} очк.{% endif %}</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

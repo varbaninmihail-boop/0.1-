@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="call group-call" id="gcall"
+     data-video="{% if video %}1{% endif %}"
+     data-poll="{% url 'friends:group_call_poll' group.id %}"
+     data-signal="{% url 'friends:group_call_signal' group.id %}"
+     data-leave="{% url 'friends:group_call_leave' group.id %}"
+     data-back="{% url 'friends:group' group.id %}">
+  {% csrf_token %}
+  <div class="call-who">
+    <h2>{{ group.emoji }} {{ group.name }}</h2>
+    <p id="status">Готов? Нажми «Войти»</p>
+  </div>
+
+  <!-- плитки участников, их добавляет group_call.js -->
+  <div class="tiles" id="tiles">
+    <div class="tile me"><video id="local" autoplay playsinline muted></video><span>Ты</span></div>
+  </div>
+
+  <div class="call-btns">
+    <!-- нажатие нужно браузеру, иначе он не даст играть звук остальных -->
+    <button class="round green" id="join" aria-label="Войти в звонок">📞</button>
+    <button class="round" id="mute" aria-label="Выключить микрофон">🎙️</button>
+    {% if video %}<button class="round" id="cam" aria-label="Выключить камеру">📷</button>{% endif %}
+    <button class="round red" id="hangup" aria-label="Выйти из звонка">✕</button>
+  </div>
+</div>
+<script type="module" src="{% static 'js/group_call.js' %}"></script>
+{% endblock %}
