@@ -11,7 +11,11 @@
     <button class="btn gray" data-min="25">25 мин</button>
     <button class="btn gray" data-min="45">45 мин</button>
   </div>
-  <button class="btn" id="start">Старт</button>
+  <div class="row">
+    <button class="btn" id="start">Старт</button>
+    <button class="btn gray" id="reset">Сброс</button>
+  </div>
+  <p class="muted center">Таймер общий: старт, пауза и сброс видны у обоих</p>
 </div>
 
 <h2>Общие заметки</h2>
@@ -43,46 +47,52 @@
 </form>
 
 <script>
-  // --- таймер: храним время окончания, тогда он не сбивается после перезагрузки ---
-  const key = 'room_timer_{{ meeting.id }}'
-  let timer = JSON.parse(localStorage.getItem(key)) || { left: 25 * 60, end: null }
+  // --- таймер общий для двоих: состояние на сервере, раз в 2 секунды сверяемся ---
+  // от сервера берём «сколько осталось», а не время на часах: у телефонов часы могут отличаться
   const timeEl = document.getElementById('time')
   const startBtn = document.getElementById('start')
+  let end = null      // когда кончится по нашим часам (если идёт)
+  let left = {{ meeting.timer_left }}
+  let rang = false
 
-  function secondsLeft() {
-    if (!timer.end) return timer.left
-    return Math.max(0, Math.round((timer.end - Date.now()) / 1000))
+  function apply(d) {
+    left = d.left
+    end = d.running ? Date.now() + d.left * 1000 : null
+  }
+
+  function timerPost(action, extra = {}) {
+    const data = new FormData()
+    data.append('what', 'timer')
+    data.append('action', action)
+    for (const k in extra) data.append(k, extra[k])
+    data.append('csrfmiddlewaretoken', '{{ csrf_token }}')
+    fetch('', { method: 'POST', body: data }).then(r => r.json()).then(d => { apply(d); draw() })
   }
 
   function draw() {
-    const left = secondsLeft()
-    timeEl.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0')
-    startBtn.textContent = timer.end ? 'Пауза' : 'Старт'
-    if (timer.end && left === 0) {
-      timer = { left: 0, end: null }
-      localStorage.setItem(key, JSON.stringify(timer))
+    const s = end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : left
+    timeEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')
+    startBtn.textContent = end ? 'Пауза' : 'Старт'
+    if (end && s === 0 && !rang) {
+      rang = true
+      end = null
+      left = 0
+      navigator.vibrate?.([300, 150, 300])
       alert('Время вышло! Сделайте перерыв 🙂')
-      draw()
     }
+    if (s > 0) rang = false
   }
 
-  startBtn.onclick = () => {
-    if (timer.end) timer = { left: secondsLeft(), end: null }
-    else if (timer.left > 0) timer.end = Date.now() + timer.left * 1000
-    localStorage.setItem(key, JSON.stringify(timer))
-    draw()
+  startBtn.onclick = () => timerPost(end ? 'pause' : 'start')
+  document.getElementById('reset').onclick = () => timerPost('reset')
+  document.querySelectorAll('[data-min]').forEach(btn => btn.onclick = () => timerPost('set', { min: btn.dataset.min }))
+
+  function sync() {
+    fetch('?timer=1').then(r => r.json()).then(d => { apply(d); draw() }).catch(() => {})
   }
-
-  document.querySelectorAll('[data-min]').forEach(btn => {
-    btn.onclick = () => {
-      timer = { left: btn.dataset.min * 60, end: null }
-      localStorage.setItem(key, JSON.stringify(timer))
-      draw()
-    }
-  })
-
-  setInterval(draw, 1000)
-  draw()
+  sync()
+  setInterval(sync, 2000)
+  setInterval(draw, 500)
 
   // --- заметки сохраняем на сервер, но не на каждую букву, а через секунду после паузы ---
   const notes = document.getElementById('notes')

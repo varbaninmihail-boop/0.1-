@@ -544,9 +544,14 @@ h2.section { margin: 16px 4px 8px; font-size: 18px; font-weight: 500; color: #66
 
 /* --- мессенджер: список диалогов --- */
 .row-head { display: flex; align-items: center; justify-content: space-between; }
-.dialogs { padding: 4px 0; }
-.dialog { display: flex; gap: 12px; align-items: center; padding: 10px 14px; text-decoration: none; color: inherit; }
-.dialog + .dialog { border-top: 1px solid #eef0f3; }
+.dialog { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 8px; border-radius: 22px; text-decoration: none; color: inherit; }
+.dialog .ava { width: 56px; height: 56px; font-size: 24px; }
+.dialog .info b { font-size: 17px; }
+.hero-row { display: flex; gap: 8px; justify-content: flex-end; }
+.hero-row .go-btn { margin: 12px 0 0; }
+.go-btn.ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px var(--lime); text-decoration: none; }
+.hero .clear { display: inline-block; margin-top: 10px; color: var(--lime); }
+.hero .person .info .muted, .hero .muted { color: rgba(255, 255, 255, .75); }
 .dialog .info { flex: 1; min-width: 0; }
 .dialog .info .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dialog-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -643,3 +648,24 @@ html.lite .buddy { transition: transform .4s !important; }
 /* кто без камеры - вместо видео микрофон */
 .tile.novideo video, .group-call:not(:has(#cam)) .tile.me video { opacity: 0; }
 .tile.novideo::before, .group-call:not(:has(#cam)) .tile.me::before { content: "🎙️"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; }
+
+/* --- лента: кнопка и «потяни вниз» назад к фильтрам --- */
+html:has(.feed) { overscroll-behavior-y: contain; }  /* чтобы браузер не перезагружал страницу на потягивание */
+.to-filters {
+  position: fixed; z-index: 6; top: calc(10px + env(safe-area-inset-top)); left: 12px;
+  padding: 10px 16px; border-radius: 22px; background: var(--dark); color: #fff; text-decoration: none; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+.to-filters small { margin-left: 4px; padding: 1px 7px; border-radius: 10px; background: var(--lime); color: var(--dark); }
+.pull-hint {
+  --pull: 0px;
+  position: fixed; z-index: 6; top: 0; left: 0; right: 0; text-align: center; padding: 10px;
+  color: var(--dark); font-weight: 700; pointer-events: none;
+  transform: translateY(calc(var(--pull) - 100%)); opacity: 0;
+}
+.pull-hint.ready { color: var(--green); }
+.pull-hint.ready::after { content: " — отпускай!"; }
+.hero .back { color: var(--lime); }
+.chat-hero { padding-bottom: 14px; }
+.chat-hero .group-head h1, .chat-hero .person b { color: #fff; }
+.chat-hero .go-btn { margin: 10px 0 0; text-decoration: none; }

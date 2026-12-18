@@ -100,5 +100,30 @@ if (feed) {
   }
 }
 
+// --- из ленты назад к фильтрам: на самом верху ленты тянешь вниз посильнее ---
+if (feed && feed.dataset.filters) {
+  const hint = document.getElementById('pull-hint')
+  let startY = null
+  let pulled = 0
+  addEventListener('touchstart', e => {
+    startY = scrollY <= feed.offsetTop + 10 ? e.touches[0].clientY : null  // считаем только на первой карточке
+  }, { passive: true })
+  addEventListener('touchmove', e => {
+    if (startY === null) return
+    pulled = Math.max(0, e.touches[0].clientY - startY)
+    hint.style.setProperty('--pull', Math.min(pulled, 140) + 'px')
+    hint.style.opacity = Math.min(1, pulled / 60)
+    hint.classList.toggle('ready', pulled > 110)
+  }, { passive: true })
+  addEventListener('touchend', () => {
+    if (pulled > 110) location.href = feed.dataset.filters
+    pulled = 0
+    startY = null
+    hint.style.setProperty('--pull', '0px')
+    hint.style.opacity = 0
+    hint.classList.remove('ready')
+  })
+}
+
 // на телефонах :active (вдавливание кнопки) срабатывает только если на странице есть обработчик касаний
 document.addEventListener('touchstart', () => {}, { passive: true })

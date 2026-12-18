@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block live %} data-live{% endblock %}
 {% block content %}
-<h1>Друзья и группы</h1>
-
-<form class="card search-form" method="get">
-  <input type="text" name="q" value="{{ q }}" placeholder="🔍 Найти: имя, ник или школа" autocomplete="off">
-  {% if q %}<a class="muted" href="{% url 'friends:list' %}">× очистить</a>{% endif %}
+<form class="hero dark search-form" method="get">
+  <h1>Друзья и группы</h1>
+  <input type="text" name="q" value="{{ q }}" placeholder="Найти: имя, ник или школа" autocomplete="off">
+  <div class="hero-row">
+    <button class="go-btn">{% include "_icon_search.html" %} Найти</button>
+    {% if has_friends %}<a class="go-btn ghost" href="{% url 'friends:group_new' %}">+ Группа</a>{% endif %}
+  </div>
+  {% if q %}<a class="clear" href="{% url 'friends:list' %}">× очистить поиск</a>{% endif %}
 </form>
 
 {% if q %}
@@ -21,7 +24,7 @@
       {% endif %}
     </div>
   {% empty %}
-    <p class="muted">Никого не нашли. Проверь, как пишется имя.</p>
+    <div class="card"><p class="muted">Никого не нашли. Проверь, как пишется имя.</p></div>
   {% endfor %}
 {% endif %}
 
@@ -37,13 +40,9 @@
   {% endfor %}
 {% endif %}
 
-<div class="row-head">
-  <h2 class="section">Чаты</h2>
-  {% if has_friends %}<a class="pill" href="{% url 'friends:group_new' %}">+ Группа</a>{% endif %}
-</div>
-<div class="card dialogs">
+<h2 class="section">Чаты</h2>
 {% for d in dialogs %}
-  <a class="dialog" href="{{ d.url }}">
+  <a class="card dialog reveal" href="{{ d.url }}">
     {% if d.group %}<span class="ava group" style="background: {{ d.group.hex }}">{{ d.group.emoji }}</span>{% else %}{% include "_avatar.html" with s=d.student %}{% endif %}
     <div class="info">
       <b>{% if d.group %}{{ d.group.name }}{% else %}{{ d.student.name }}{% endif %}</b>
@@ -58,7 +57,6 @@
     </div>
   </a>
 {% empty %}
-  <p class="muted">Пока пусто. Найди одноклассников через поиск сверху и добавь в друзья. Когда появятся друзья, можно будет собрать группу, например, обсуждать домашку.</p>
+  <div class="card"><p class="muted">Пока пусто. Найди одноклассников через поиск сверху и добавь в друзья. Когда появятся друзья, можно будет собрать группу, например, обсуждать домашку.</p></div>
 {% endfor %}
-</div>
 {% endblock %}

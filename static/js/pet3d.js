@@ -24,7 +24,10 @@ async function start() {
 
 function webglOk() {
   try {
-    return !!document.createElement('canvas').getContext('webgl2')
+    const gl = document.createElement('canvas').getContext('webgl2')
+    // проверочный контекст сразу отдаём: у телефона их мало, а лишний может выбить живого грушарика
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
   } catch (e) {
     return false
   }
@@ -68,6 +71,12 @@ function live(box) {
 
   box.replaceChildren(renderer.domElement)
   box.classList.add('ready')
+  // телефон может отобрать WebGL (свернули приложение, мало памяти) - тогда рисуем заново, а не оставляем пустоту
+  renderer.domElement.addEventListener('webglcontextlost', e => {
+    e.preventDefault()
+    renderer.setAnimationLoop(null)
+    setTimeout(() => live(box), 300)
+  }, { once: true })
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement)
   controls.target.copy(target)
@@ -94,29 +103,67 @@ function live(box) {
   })
 }
 
-async function snapshots(list) {
-  const renderer = makeRenderer({ preserveDrawingBuffer: true })
+// Маленьких рисуем по очереди одним общим рендерером. Кто сейчас не виден (нулевой размер:
+// в закрытой вкладке, ещё не свёрстан), того дорисуем, как только он появится, а не бросаем SVG
+const queue = []
+let shotRenderer = null
+let drawing = false
+const waitSize = new ResizeObserver(entries => {
+  for (const e of entries) {
+    if (e.contentRect.width && e.contentRect.height) {
+      waitSize.unobserve(e.target)
+      queue.push(e.target)
+    }
+  }
+  drawQueue()
+})
+
+function snapshots(list) {
   for (const box of list) {
-    const w = box.clientWidth, h = box.clientHeight
-    if (!w || !h) continue
-    const cfg = JSON.parse(box.dataset.pet)
-    const { scene, camera, pet } = makeScene(renderer, cfg)
-    pet.userData.tick(0.35)  // поза как будто в прыжке, чтобы было живее
-    renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
-    renderer.render(scene, camera)
+    if (box.clientWidth && box.clientHeight) queue.push(box)
+    else waitSize.observe(box)
+  }
+  drawQueue()
+}
 
-    const img = new Image()
-    img.src = renderer.domElement.toDataURL('image/png')
-    img.alt = ''
-    box.replaceChildren(img)
-    box.classList.add('ready')
-
-    dispose(scene)
+async function drawQueue() {
+  if (drawing) return
+  drawing = true
+  while (queue.length) {
+    const box = queue.shift()
+    try {
+      snap(box)
+    } catch (e) {
+      // сломался рендерер (отобрали WebGL) - создадим новый и попробуем этого ещё раз
+      shotRenderer = null
+      if (!box.dataset.retried) {
+        box.dataset.retried = '1'
+        queue.push(box)
+      }
+    }
     await new Promise(requestAnimationFrame)  // по одной за кадр, чтобы страница не подвисала
   }
-  renderer.dispose()
+  drawing = false
+}
+
+function snap(box) {
+  if (!shotRenderer || shotRenderer.getContext().isContextLost()) shotRenderer = makeRenderer({ preserveDrawingBuffer: true })
+  const renderer = shotRenderer
+  const w = box.clientWidth, h = box.clientHeight
+  const cfg = JSON.parse(box.dataset.pet)
+  const { scene, camera, pet } = makeScene(renderer, cfg)
+  pet.userData.tick(0.35)  // поза как будто в прыжке, чтобы было живее
+  renderer.setSize(w, h, false)
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+  renderer.render(scene, camera)
+
+  const img = new Image()
+  img.src = renderer.domElement.toDataURL('image/png')
+  img.alt = ''
+  box.replaceChildren(img)
+  box.classList.add('ready')
+  dispose(scene)
 }
 
 function dispose(scene) {

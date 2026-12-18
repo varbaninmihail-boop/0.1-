@@ -25,12 +25,10 @@
   <button class="go-btn">{% include "_icon_search.html" %} Начать поиск</button>
 </form>
 {% else %}
-<div class="feed-top">
-  <a class="pill big" href="?{{ query }}&edit=1">← Фильтры</a>
-  <span class="muted">Нашли: {{ pairs|length }}</span>
-</div>
+<a class="to-filters" href="?{{ query }}&edit=1">← Фильтры <small>{{ pairs|length }}</small></a>
+<div class="pull-hint" id="pull-hint">↓ Потяни вниз, чтобы вернуться к фильтрам</div>
 
-<div class="feed" id="feed">
+<div class="feed" id="feed" data-filters="?{{ query }}&edit=1">
   {% for p in pairs %}
   <article class="swipe-card snap" data-id="{{ p.student.id }}"
            data-go="{% if p.busy %}{% url 'lessons:chat' p.busy %}{% else %}{% url 'lessons:request' p.student.id %}?{{ query }}{% endif %}">
