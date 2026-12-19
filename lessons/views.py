@@ -112,7 +112,7 @@ def matches(request):
 
     for p in pairs:
         s = p["student"]
-        p["topics"] = [sk for sk in s.can_help if sk.subject in p["useful"]]
+        p["topics"] = [sk for sk in s.can_help if sk.subject in p["useful"] and sk.topic]  # без темы пустой серый блок не рисуем
         p["tags"] = services.top_tags(s)
         p["busy"] = busy.get(s.id)
         p["pet"] = s.pet if hasattr(s, "pet") else get_pet(s)

@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0F4C3A">
   <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=12">
   <!-- заставку показываем один раз за запуск, а не на каждой странице -->
   <script>if (!sessionStorage.getItem('splash')) document.documentElement.classList.add('splash-on')</script>
   <script>
@@ -125,7 +125,7 @@
 {% endif %}
 
 <script src="{% static 'js/splash.js' %}"></script>
-<script src="{% static 'js/motion.js' %}"></script>
+<script src="{% static 'js/motion.js' %}?v=12"></script>
 <script type="module" src="{% static 'js/pet3d.js' %}"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
