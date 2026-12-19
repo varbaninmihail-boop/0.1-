@@ -51,6 +51,9 @@ class FlowTest(TestCase):
         # сначала только фильтры, лента после «Начать поиск»
         self.assertNotContains(self.client.get("/match/"), "Алгыс")
         self.assertContains(self.client.get("/match/?need=Математика"), "Алгыс")
+        # ушёл на другую вкладку и вернулся по меню - снова лента, а не фильтры
+        self.assertContains(self.client.get("/match/"), "Алгыс")
+        self.assertNotContains(self.client.get("/match/?need=Математика&edit=1"), "swipe-card")
 
         # обмен предметом, который ему не нужен, не пройдёт: будет просто одно занятие
         self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00", "exchange": "on", "back_subject": "Физика"})
@@ -197,3 +200,41 @@ class RoomTimerTest(TestCase):
         page = self.client.get("/match/")
         self.assertEqual(page.context["need"], ["Физика"])
         self.assertEqual(page.context["fmt"], ["онлайн"])
+
+
+class StabilityTest(TestCase):
+    """Чтобы на защите ничего не упало: все экраны открываются, кривые запросы не дают 500."""
+
+    def setUp(self):
+        load_students()
+        self.client.post("/demo/6/")
+        self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00"})
+        self.meeting = Meeting.objects.get()
+        self.meeting.status = "ok"
+        self.meeting.save()
+
+    def test_all_screens_open(self):
+        m = self.meeting.id
+        for url in ["/", "/match/", "/match/?need=Математика", "/chats/", f"/chats/{m}/", f"/room/{m}/",
+                    "/profile/", "/profile/edit/", "/people/37/", "/pet/", "/friends/", "/ping/", "/api/matches/"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_double_tap_one_request(self):
+        # второй раз «Отправить» просто открывает тот же чат
+        r = self.client.post("/request/37/", {"subject": "Математика", "format": "онлайн", "when": "Ср 16:00"})
+        self.assertRedirects(r, f"/chats/{self.meeting.id}/")
+        self.assertEqual(Meeting.objects.count(), 1)
+
+    def test_junk_input(self):
+        m = self.meeting.id
+        self.assertEqual(self.client.post(f"/room/{m}/", {"what": "task", "text": "x", "for_student": "abc"}).status_code, 302)
+        self.assertEqual(self.client.post(f"/room/{m}/", {"what": "toggle", "task": "abc"}).status_code, 404)
+        self.client.post(f"/meetings/{m}/done/")
+        self.assertEqual(self.client.post(f"/review/{m}/", {"stars": "abc"}).status_code, 200)
+        self.assertEqual(self.client.get("/dm/37/?after=abc").status_code, 404)  # не друзья, но и не 500
+
+    def test_api_matches(self):
+        data = self.client.get("/api/matches/").json()
+        self.assertEqual(data["me"]["id"], 6)
+        first = data["matches"][0]
+        self.assertEqual((first["id"], first["score"]), (37, 100))  # пример из кейса

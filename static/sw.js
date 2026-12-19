@@ -1,6 +1,6 @@
 // Service worker: запоминаем открытые страницы, чтобы без интернета хоть что-то показывалось
-const CACHE = 'grushhub-v9'
-const FILES = ['/static/css/app.css', '/static/js/splash.js', '/static/js/motion.js', '/static/img/logo.svg', '/static/img/icon-192.png']
+const CACHE = 'grushhub-v12'
+const FILES = ['/static/css/app.css', '/static/js/splash.js', '/static/js/motion.js', '/static/img/logo.svg', '/static/img/icon-192.png', '/static/offline.html']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
@@ -30,6 +30,8 @@ self.addEventListener('fetch', event => {
         }
         return response
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request)
+        // страницы нет в кэше - хотя бы скажем, что пропал интернет, а не белый экран
+        .then(cached => cached || (event.request.mode === 'navigate' ? caches.match('/static/offline.html') : undefined)))
   )
 })

@@ -120,8 +120,9 @@ def matches(request):
     return render(request, "lessons/matches.html", {
         "me": me, "pairs": pairs, "subjects": SUBJECTS, "need": need, "can": can, "fmt": fmt, "topic": topic,
         # сначала только фильтры, лента появляется после «Начать поиск». edit=1 - вернуться к фильтрам
-        "searched": bool(request.GET) and "edit" not in request.GET,
-        "query": request.GET.urlencode(), "tab": "match",
+        # с другой вкладки по меню приходим без параметров: тогда сразу лента по прошлым фильтрам
+        "searched": bool(query) and "edit" not in request.GET,
+        "query": query.urlencode(), "tab": "match",
     })
 
 
@@ -139,6 +140,13 @@ def request_create(request, student_id):
     formats = services.common_formats(me, other)
 
     if request.method == "POST":
+        # двойной тап по «Отправить» не должен создавать вторую такую же заявку
+        already = Meeting.objects.filter(
+            Q(from_student=me, to_student=other) | Q(from_student=other, to_student=me), status__in=["wait", "ok"]
+        ).first()
+        if already:
+            return redirect("lessons:chat", pk=already.pk)
+
         subject = request.POST.get("subject")
         fmt = request.POST.get("format")
         place = request.POST.get("place")
@@ -273,11 +281,12 @@ def room(request, pk):
             # заметки сохраняются фоном через fetch, ответ не нужен
             return HttpResponse("ok")
         if what == "task" and request.POST.get("text", "").strip():
-            for_id = int(request.POST.get("for_student", me.id))
-            for_student = meeting.to_student if for_id == meeting.to_student_id else meeting.from_student
+            for_id = request.POST.get("for_student", "")
+            for_student = meeting.to_student if for_id == str(meeting.to_student_id) else meeting.from_student
             RoomTask.objects.create(meeting=meeting, text=request.POST["text"].strip()[:300], for_student=for_student)
         if what == "toggle":
-            task = get_object_or_404(RoomTask, pk=request.POST.get("task"), meeting=meeting)
+            task_id = request.POST.get("task", "")
+            task = get_object_or_404(RoomTask, pk=task_id if task_id.isdigit() else 0, meeting=meeting)
             task.done = not task.done
             task.save()
         return redirect("lessons:room", pk=meeting.pk)
@@ -304,7 +313,8 @@ def review(request, pk):
         return redirect("lessons:chat", pk=pk)
 
     if request.method == "POST":
-        stars = int(request.POST.get("stars") or 0)
+        stars = request.POST.get("stars", "")
+        stars = int(stars) if stars.isdigit() else 0
         tags = [t for t in request.POST.getlist("tags") if t in Review.TAGS]
         if 1 <= stars <= 5:
             Review.objects.create(
@@ -369,6 +379,23 @@ def person(request, pk):
         "stars": services.average_stars(other),
         "tab": "leaders",
     })
+
+
+# --- API: тот же подбор, только в JSON ---
+
+@login_required
+def api_matches(request):
+    # /api/matches/?need=Математика - кому подходишь ты, по формуле кейса. Удобно показать жюри и проверить без интерфейса
+    me = current_student(request)
+    people = Student.objects.prefetch_related("skills")
+    pairs = services.find_matches(me, people, request.GET.getlist("need") or None, request.GET.getlist("can") or None)
+    return JsonResponse({
+        "me": {"id": me.id, "name": me.name},
+        "matches": [{
+            "id": p["student"].id, "name": p["student"].name, "grade": p["student"].grade, "school": p["student"].school,
+            "rating": p["student"].rating, "score": p["score"], "helps_with": p["useful"], "exchange": p["mutual"],
+        } for p in pairs],
+    }, json_dumps_params={"ensure_ascii": False})
 
 
 # --- PWA ---

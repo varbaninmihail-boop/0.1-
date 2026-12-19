@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -107,7 +108,11 @@ def friend_action(request, pk, action):
     elif action in ("decline", "remove"):
         Friendship.objects.filter(Q(from_student=me, to_student=other) | Q(from_student=other, to_student=me)).delete()
 
-    return redirect(request.POST.get("next") or "friends:list")
+    # next приходит из формы, пускаем только на свой же сайт
+    back = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
+        return redirect(back)
+    return redirect("friends:list")
 
 
 def message_json(m, me, author=None):
@@ -137,7 +142,8 @@ def dm(request, pk):
 
     # страница раз в пару секунд спрашивает «что нового после id такого-то»
     if "after" in request.GET:
-        after = int(request.GET["after"] or 0)
+        after = request.GET["after"]
+        after = int(after) if after.isdigit() else 0  # мусор в адресе не должен ронять чат
         return JsonResponse({"messages": [message_json(m, me) for m in between.filter(id__gt=after)]})
 
     chat = list(between)[-100:]
@@ -224,7 +230,8 @@ def group(request, pk):
 
     chat = group.chat.select_related("author")
     if "after" in request.GET:
-        after = int(request.GET["after"] or 0)
+        after = request.GET["after"]
+        after = int(after) if after.isdigit() else 0  # мусор в адресе не должен ронять чат
         return JsonResponse({"messages": [message_json(m, me, m.author) for m in chat.filter(id__gt=after)]})
 
     messages_list = list(chat)[-100:]

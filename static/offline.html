@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нет интернета · Грушхаб</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<!-- эту страницу service worker показывает, если интернета нет, а нужной страницы в кэше тоже нет -->
+<main class="page"><div class="welcome">
+  <div class="welcome-top">
+    <div class="welcome-logo"><img src="/static/img/logo.svg" alt=""></div>
+    <h1 class="brand">Нет интернета</h1>
+    <p class="slogan">Как появится, нажми кнопку</p>
+  </div>
+  <div class="welcome-btns">
+    <a class="big-btn" href="javascript:location.reload()">Попробовать снова</a>
+  </div>
+</div></main>
+</body>
+</html>

@@ -84,3 +84,10 @@ LOGIN_REDIRECT_URL = "lessons:leaders"
 LOGOUT_REDIRECT_URL = "login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# при DEBUG=0 Django прячет ошибки. Пусть пишет их в консоль: на PythonAnywhere это вкладка Web → Error log
+LOGGING = {
+    "version": 1,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR"}},
+}

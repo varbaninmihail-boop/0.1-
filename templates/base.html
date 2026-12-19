@@ -52,11 +52,11 @@
   <a href="{% url 'lessons:matches' %}" class="{% if tab == 'match' %}active{% endif %}" aria-label="Найти пару">
     <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
   </a>
-  <a href="{% url 'lessons:chats' %}" class="{% if tab == 'chats' %}active{% endif %}" aria-label="Встречи">
+  <a href="{% url 'lessons:chats' %}" class="{% if tab == 'chats' and request.resolver_match.app_name != 'friends' %}active{% endif %}" aria-label="Встречи">
     <i class="dot" id="dot-meet" hidden></i>
     <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
   </a>
-  <a href="{% url 'friends:list' %}" class="{% if tab == 'friends' %}active{% endif %}" aria-label="Друзья и группы">
+  <a href="{% url 'friends:list' %}" class="{% if tab == 'friends' or request.resolver_match.app_name == 'friends' %}active{% endif %}" aria-label="Друзья и группы">
     <i class="dot" id="dot" hidden></i>
     <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.2 2.7-5 6-5s6 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.8 0 5 1.5 5 4.3"/></svg>
   </a>

@@ -33,8 +33,18 @@
   <article class="swipe-card snap" data-id="{{ p.student.id }}"
            data-go="{% if p.busy %}{% url 'lessons:chat' p.busy %}{% else %}{% url 'lessons:request' p.student.id %}?{{ query }}{% endif %}">
     <div class="swipe-pic" style="--h: {{ p.student.id }}">
-      {% pet_view p.pet "tall" %}
-      <span class="score" title="Совпадение по формуле кейса">{{ p.score }}</span>
+      {% include "_avatar.html" with s=p.student size="huge" %}
+      <div class="pic-pet">{% pet_view p.pet "small" %}</div>
+      <div class="score-box">
+        <span class="score" title="Совпадение по формуле кейса">{{ p.score }}</span>
+        {% if p.student.rating %}
+          <span class="rate" title="Оценка по отзывам: {{ p.student.rating|floatformat:1 }} из 5">
+            <i class="rate-stars" style="--fill: {% widthratio p.student.rating 5 100 %}%">★★★★★</i> {{ p.student.rating|floatformat:1 }}
+          </span>
+        {% else %}
+          <span class="rate"><i class="rate-stars" style="--fill: 0%">★★★★★</i> новичок</span>
+        {% endif %}
+      </div>
       {% if p.mutual %}<span class="swap">⇄ обмен</span>{% endif %}
     </div>
     <div class="swipe-body">

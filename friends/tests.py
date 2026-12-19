@@ -133,3 +133,13 @@ class GroupCallTest(TestCase):
         self.poll(self.people[2])
         self.poll(self.people[3])
         self.assertEqual(self.poll(self.people[4]).status_code, 409)
+
+
+class NavTest(TestCase):
+    def test_friends_tab_is_lit(self):
+        me = make("Nav")
+        self.client.force_login(me.user)
+        html = self.client.get("/friends/").content.decode()
+        self.assertIn('class="active" aria-label="Друзья и группы"', html)
+        self.assertIn('class="" aria-label="Встречи"', html)
+        self.assertIn('hero dark search-form', html)  # тёмная шапка

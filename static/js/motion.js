@@ -19,8 +19,16 @@ if (feed) {
     unskip.addEventListener('click', () => { sessionStorage.removeItem(SKIP); location.reload() })
   }
 
-  // после «Начать поиск» сразу прокручиваем к первой карточке
-  if ('jump' in feed.dataset) feed.firstElementChild.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
+  // вернулся в ленту с другой вкладки - открываем ту карточку, на которой остановился.
+  // запоминаем вместе с фильтрами: после нового поиска начинаем сначала
+  const AT = 'feedAt'
+  const at = JSON.parse(sessionStorage.getItem(AT) || '{}')
+  const was = at.q === feed.dataset.filters && feed.querySelector(`.swipe-card[data-id="${at.id}"]`)
+  if (was) was.scrollIntoView()
+  addEventListener('scroll', () => {
+    const card = [...feed.querySelectorAll('.swipe-card')].find(c => c.getBoundingClientRect().bottom > innerHeight / 2)
+    if (card) sessionStorage.setItem(AT, JSON.stringify({ q: feed.dataset.filters, id: card.dataset.id }))
+  }, { passive: true })
 
   // подсказка про жесты, один раз
   const hint = document.getElementById('hint')
@@ -122,6 +130,58 @@ if (feed && feed.dataset.filters) {
     hint.style.setProperty('--pull', '0px')
     hint.style.opacity = 0
     hint.classList.remove('ready')
+  })
+}
+
+// --- свайп по экрану влево/вправо: соседняя вкладка нижнего меню ---
+// Палец влево - вкладка левее, вправо - правее (так попросили). Если захочется наоборот, поставить -1.
+const SWIPE_DIR = 1
+const nav = document.querySelector('.bottom-nav')
+if (nav) {
+  const tabs = [...nav.querySelectorAll('a')]
+  const now = tabs.findIndex(a => a.classList.contains('active'))
+  const page = document.querySelector('.page')
+  let sx = null, sy = 0, dx = 0, side = false
+
+  addEventListener('touchstart', e => {
+    const t = e.touches[0]
+    // карточки в ленте свайпаются сами, 3D-грушарика крутят пальцем, в полях двигают курсор
+    const busy = e.touches.length > 1 || e.target.closest('.swipe-card, canvas, input, textarea, select, video, .switch, .swipe-hint')
+    sx = busy || now < 0 ? null : t.clientX
+    sy = t.clientY
+    dx = 0
+    side = false
+  }, { passive: true })
+
+  addEventListener('touchmove', e => {
+    if (sx === null) return
+    const t = e.touches[0]
+    dx = t.clientX - sx
+    const dy = t.clientY - sy
+    if (!side) {
+      if (Math.abs(dy) > 12) { sx = null; return }  // листает вверх-вниз, не мешаем
+      if (Math.abs(dx) > 12) side = true
+    }
+    // крайняя вкладка: дальше ехать некуда, двигаем совсем чуть-чуть
+    const can = tabs[now + Math.sign(dx) * SWIPE_DIR]
+    if (side) page.style.translate = (can ? dx / 3 : dx / 10) + 'px 0'
+  }, { passive: true })
+
+  addEventListener('touchcancel', () => { sx = null; page.style.translate = '' })
+  addEventListener('pageshow', () => { page.style.translate = '' })  // вернулись кнопкой «назад»
+
+  addEventListener('touchend', () => {
+    if (sx === null || !side) return
+    sx = null
+    const go = tabs[now + Math.sign(dx) * SWIPE_DIR]
+    if (go && Math.abs(dx) > Math.min(90, innerWidth / 4)) {
+      navigator.vibrate?.(10)
+      location.href = go.href
+      return
+    }
+    page.classList.add('back')
+    page.style.translate = ''
+    setTimeout(() => page.classList.remove('back'), 200)
   })
 }
 

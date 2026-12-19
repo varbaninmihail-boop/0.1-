@@ -15,4 +15,5 @@ urlpatterns = [
     path("review/<int:pk>/", views.review, name="review"),
     path("profile/", views.profile, name="profile"),
     path("people/<int:pk>/", views.person, name="person"),
+    path("api/matches/", views.api_matches, name="api_matches"),
 ]

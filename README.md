@@ -4,6 +4,8 @@
 
 делали на хакатоне KIT 2026, кейс 1 от Школы 21
 
+сайт: https://cubemaster.pythonanywhere.com · репозиторий: https://github.com/varbaninmihail-boop/0.1-
+
 раньше была версия на чистом JS, где все жило в localStorage одного браузера. переехали на Django, теперь база общая и с разных телефонов видно одно и то же (старая версия осталась в истории git, коммит `d755f24`)
 
 ## команда
@@ -57,6 +59,25 @@
 - three.js для 3D-грушарика
 - PWA: манифест + service worker
 
+## API
+
+кроме страниц есть JSON, его дергает сам сайт через fetch (без перезагрузки страницы):
+
+| адрес | что отдает |
+| --- | --- |
+| `GET /api/matches/?need=Математика` | подбор по формуле кейса для того, кто вошел: id, имя, балл, с чем поможет, есть ли обмен |
+| `GET /ping/` | есть ли новые сообщения, заявки и входящий звонок (красные точки в меню) |
+| `GET /dm/<id>/?after=<id>` | новые сообщения в личке после такого-то |
+| `GET/POST /room/<id>/?timer=1` | общий таймер комнаты |
+| `/call/...`, `/groups/<id>/call/...` | обмен offer/answer для WebRTC-звонков |
+
+## если что-то пошло не так
+
+- нет такой страницы или упал сервер: вместо белого экрана своя страница с кнопкой «На главную» (`templates/404.html`, `500.html`)
+- пропал интернет: service worker показывает открытые раньше страницы, а если страницы нет, экран «Нет интернета» (`static/offline.html`)
+- двойной тап по «Отправить» не создает две заявки
+- ошибки сервера пишутся в лог (на PythonAnywhere: Web → Error log)
+
 ## как запустить у себя
 
 ```bash
@@ -70,7 +91,7 @@ python manage.py runserver
 
 открыть http://127.0.0.1:8000. сначала заставка и экран приветствия, дальше можно зарегаться или нажать «Демо: зайти за ученика из базы кейса»
 
-тесты: `python manage.py test`
+тесты: `python manage.py test` (32 штуки: формула из кейса, весь путь заявка → встреча → отзыв, друзья, звонки, грушарик, и отдельно `StabilityTest`: что все экраны открываются и кривые запросы не роняют сайт)
 
 админка: `python manage.py createsuperuser`, потом http://127.0.0.1:8000/admin/
 
@@ -86,7 +107,8 @@ python manage.py runserver
 | грушарик: модель, настроение, магазин, каталог вещей | `pets/`, 3D в `static/js/pet3d.js`, запасная SVG в `templates/pets/_pet.html` |
 | друзья, личка, звонки | `friends/`, звонок в `static/js/call.js` |
 | приложение для Android | `android/` (MainActivity.java, build.sh) |
-| экраны | `templates/` |
+| экраны | `templates/` (страницы ошибок `404.html`, `500.html`) |
+| API для подбора | `lessons/views.py`, функция `api_matches` |
 | стили, заставка, лого, иконки, service worker | `static/` |
 
 ## как выложить в интернет (PythonAnywhere, бесплатно)
@@ -96,7 +118,7 @@ GitHub Pages умеет только статичные сайты, Django та�
 1. зарегаться на https://www.pythonanywhere.com (тариф Beginner, бесплатный)
 2. открыть **Consoles → Bash** и ввести:
    ```bash
-   git clone https://github.com/varbaninmihail-boop/grushhub.git
+   git clone https://github.com/varbaninmihail-boop/0.1-.git grushhub
    cd grushhub
    mkvirtualenv grushhub --python=python3.10
    pip install -r requirements.txt
@@ -124,3 +146,8 @@ GitHub Pages умеет только статичные сайты, Django та�
 обновить сайт после пуша: в Bash `cd grushhub && workon grushhub && git pull && python manage.py migrate && python manage.py collectstatic --noinput`, потом Reload. если в базе уже были ученики, а у них нет грушариков, еще `python manage.py load_students` (очки второй раз не начислит, а грушариков раздаст)
 
 на бесплатном тарифе сайт надо иногда продлевать кнопкой во вкладке Web, иначе его выключат. после хакатона демо-вход лучше выключить: `os.environ["DEMO_LOGIN"] = "0"` в том же WSGI файле
+
+## как работали
+
+- Витя рисовал макеты в Figma, Николай переносил их в шаблоны и `static/css/app.css`, Эрсан вел задачи, тетради и питч
+- все в одном репозитории, каждый коммитит свое: код, макеты (папка `design/`), документы (`docs/`)
